@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14202b">
+<title>Schießtimer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Schießtimer">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<style>
+  :root{
+    --bg:#14202b; --panel:#1d2d3b; --line:#32475a; --fg:#eef2f5; --mut:#93a6b5;
+    --clock:#ffbf3c; --go:#1fa58a; --stop:#d9483b; --shot:#3b7fd4;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+    font-family:Roboto,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+  #app{display:flex;flex-direction:column;height:100%;max-width:640px;margin:0 auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  nav{display:flex;overflow-x:auto;border-bottom:1px solid var(--line)}
+  nav button{flex:1 0 auto;padding:14px 8px;font-size:13px;white-space:nowrap;background:none;border:0;color:var(--mut);
+    border-bottom:3px solid transparent}
+  nav button.on{color:var(--fg);border-bottom-color:var(--clock)}
+  .tab{display:none;flex:1;min-height:0;padding:12px 14px;flex-direction:column}
+  .tab.on{display:flex}
+  .scroll{overflow-y:auto;-webkit-overflow-scrolling:touch}
+
+  /* Timer */
+  #quick{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  body[data-state=wait] #quick, body[data-state=run] #quick{display:none}
+  label.f{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:4px}
+  select,input[type=range]{font-size:17px}
+  select{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px 8px}
+  .par{display:flex;align-items:center;gap:6px}
+  .par button{width:46px;height:46px;font-size:15px;background:var(--panel);color:var(--fg);
+    border:1px solid var(--line);border-radius:8px}
+  .par output{min-width:74px;text-align:center;font-size:20px;font-weight:700}
+  .parwrap{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+  #clock{font-size:min(26vw,128px);line-height:1.05;font-weight:700;text-align:center;color:var(--clock);
+    font-variant-numeric:tabular-nums;margin:8px 0 0}
+  #status{text-align:center;color:var(--mut);font-size:16px;min-height:22px;margin-bottom:8px}
+  #sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+  #sum:empty{display:none}
+  #sum div{background:var(--panel);border-radius:8px;padding:6px 4px;text-align:center}
+  #sum b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+  #sum span{font-size:12px;color:var(--mut)}
+  #list{flex:1;min-height:0;margin:0 0 10px;background:var(--panel);border-radius:8px;padding:4px 10px}
+  .row{display:flex;padding:7px 0;border-bottom:1px solid var(--line);font-size:18px;font-variant-numeric:tabular-nums}
+  .row:last-child{border-bottom:0}
+  .row span{flex:1;text-align:right}
+  .row span:first-child{flex:0 0 40px;text-align:left;color:var(--mut)}
+  .row.h{font-size:13px;color:var(--mut)}
+  .empty{color:var(--mut);padding:14px 0;text-align:center;font-size:15px}
+  #btns{display:flex;gap:10px}
+  #btns button{flex:1;height:72px;font-size:26px;font-weight:700;border:0;border-radius:10px;color:#fff}
+  #go{background:var(--go)}
+  #go.stop{background:var(--stop)}
+  #shot{background:var(--shot);display:none}
+  body[data-detect=tap][data-state=run] #shot{display:block}
+
+  /* Einstellungen */
+  .set{background:var(--panel);border-radius:8px;padding:12px;margin-bottom:12px}
+  .set h3{margin:0 0 8px;font-size:16px}
+  .set p{margin:8px 0 0;font-size:13px;color:var(--mut);line-height:1.4}
+  .set select{width:100%}
+  input[type=range]{width:100%}
+  .big{width:100%;padding:12px;font-size:16px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px}
+  #meter{position:relative;height:22px;background:var(--bg);border:1px solid var(--line);border-radius:6px;margin-top:10px;overflow:hidden}
+  #lvl{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--go)}
+  #thr{position:absolute;top:0;bottom:0;width:3px;background:var(--stop)}
+  #testinfo{margin-top:8px;font-size:15px}
+
+  #modeinfo{text-align:center;color:var(--mut);font-size:14px;min-height:18px;margin-top:6px}
+  /* Drills */
+  .drill{background:var(--panel);border-radius:8px;margin-bottom:10px}
+  .drill summary{padding:14px 12px;font-size:17px;font-weight:700}
+  .tag{font-size:12px;font-weight:400;color:var(--mut);border:1px solid var(--line);border-radius:10px;padding:1px 7px;margin-left:6px;white-space:nowrap}
+  .drill .body{padding:0 12px 12px;font-size:15px;line-height:1.45}
+  .drill ol,.drill ul{margin:0 0 8px;padding-left:20px}
+  .drill h4{margin:12px 0 6px;font-size:15px}
+  .drill li{margin-bottom:6px}
+  .apply{display:block;width:100%;margin-top:8px;padding:13px;font-size:16px;font-weight:700;background:var(--go);color:#fff;border:0;border-radius:8px}
+  /* Sicherheitsregeln beim Start */
+  #rules{position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;background:#0d151d;display:flex;align-items:center;justify-content:center;
+    padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px);overflow-y:auto}
+  .rbox{width:100%;max-width:520px;padding:16px 0}
+  .rbox h2{margin:0;font-size:24px;text-align:center}
+  .rsub{text-align:center;color:var(--mut);margin:4px 0 14px;font-size:14px}
+  .rlist{list-style:none;margin:0;padding:0}
+  .rlist li{background:var(--panel);border-radius:8px;padding:12px;margin-bottom:10px;display:flex;gap:12px;align-items:flex-start}
+  .rlist .n{flex:0 0 32px;height:32px;border-radius:16px;background:var(--clock);color:#14202b;font-weight:700;text-align:center;line-height:32px}
+  .rlist b{display:block;font-size:18px;line-height:1.3}
+  .rlist i{display:block;color:var(--mut);font-size:13px;margin-top:3px}
+  .rnote{color:var(--mut);font-size:14px;text-align:center;margin:6px 0 14px;line-height:1.4}
+  #rulesok{width:100%;padding:16px;font-size:18px;font-weight:700;background:var(--go);color:#fff;border:0;border-radius:10px}
+  .srcline{color:var(--mut);font-size:13px;margin:10px 0 0}
+  .drill p{margin:0 0 8px}
+  /* Verlauf */
+  .h-item{background:var(--panel);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+  .h-item .t{font-size:13px;color:var(--mut)}
+  .h-item .s{font-size:16px;margin-top:2px}
+  .h-item .d{display:none;margin-top:6px}
+  .h-item.open .d{display:block}
+  .danger{background:none;color:var(--stop);border:1px solid var(--stop);border-radius:8px;padding:12px;font-size:15px;width:100%;margin-top:6px}
+</style>
+</head>
+<body data-state="idle" data-detect="mic">
+<div id="app">
+  <nav>
+    <button data-tab="timer" class="on">Timer</button>
+    <button data-tab="drills">Drills</button>
+    <button data-tab="dryfire">Dry Fire</button>
+    <button data-tab="set">Optionen</button>
+    <button data-tab="hist">Verlauf</button>
+    <button data-tab="help">Hilfe</button>
+  </nav>
+
+  <!-- TIMER -->
+  <section id="timer" class="tab on">
+    <div id="quick">
+      <label class="f">Startverzögerung
+        <select id="delay">
+          <option value="inst">Sofort</option>
+          <option value="f3">3 s fest</option>
+          <option value="r14">Zufall 1–4 s</option>
+          <option value="r26">Zufall 2–6 s</option>
+          <option value="r010">Zufall 0–10 s</option>
+        </select>
+      </label>
+      <div class="parwrap">Par-Zeit
+        <div class="par">
+          <button data-p="-1">−1</button>
+          <button data-p="-0.1">−0,1</button>
+          <output id="parv">aus</output>
+          <button data-p="0.1">+0,1</button>
+          <button data-p="1">+1</button>
+        </div>
+      </div>
+    </div>
+    <div id="modeinfo"></div>
+    <div id="clock">0,00</div>
+    <div id="status">Bereit</div>
+    <div id="sum"></div>
+    <div id="list" class="scroll"></div>
+    <div id="btns">
+      <button id="shot">SCHUSS</button>
+      <button id="go">START</button>
+    </div>
+  </section>
+
+  <!-- DRILLS -->
+  <section id="drills" class="tab scroll">
+    <div class="set">
+      <h3>Sicherheit</h3>
+      <p>Dry Fire: Waffe prüfen und entladen, Munition in einen anderen Raum legen (so empfiehlt es ein Mantis-Testbericht). Die allgemeinen Sicherheitsregeln gelten auch im Trockentraining; Mantis verweist dazu auf die NRA- und Jeff-Cooper-Regeln. Par-Zeiten und Entfernungen sind Beispielwerte aus der jeweils genannten Quelle und können je nach Können und Gegebenheiten angepasst werden.</p>
+    </div>
+    <div id="dlist"></div>
+    <div class="set">
+      <h3>Quellen</h3>
+      <p>mantisx.com (Dry-Fire-Drills-Seite, App-Drill-Liste, Mastermind-Index, Blog), Outdoor Life (Bill Drill, El Presidente), Shooting Illustrated, rifleconfigurator.com, Safariland/CADRE Dispatch (Ready-Up). Die genauen Regeln der Mantis-App-Drills „20 Second Benchmark“, „Timed Benchmark“ und „Endurance“ sind öffentlich nicht beschrieben und deshalb hier nicht enthalten.</p>
+    </div>
+  </section>
+
+  <!-- DRY FIRE -->
+  <section id="dryfire" class="tab scroll">
+    <div class="set">
+      <h3>Die 4 Sicherheitsregeln (nach Jeff Cooper)</h3>
+      <ol class="rlist" id="rulelist2"></ol>
+    </div>
+    <div id="flist"></div>
+    <div class="set">
+      <h3>Quellen</h3>
+      <p>ammunitiontogo.com (The Wall Drill, Sicherheitsregeln), Safariland/CADRE Dispatch (15-Minuten-Routine, Lanny Barnes), SIG Sauer Academy, pistol-training.com (Daily Dry-Fire Practice), guns.com (20-Minuten-Routine), Vortex Optics, RECOIL, Ammo Squared. Par-Zeiten sind Beispielwerte der jeweiligen Autoren und keine Vorgabe; passe sie an dein Können an.</p>
+    </div>
+  </section>
+
+  <!-- EINSTELLUNGEN -->
+  <section id="set" class="tab scroll">
+    <div class="set">
+      <h3>Schusserkennung</h3>
+      <select id="detect">
+        <option value="mic">Mikrofon (Knall / Klick)</option>
+        <option value="tap">Tippen (Schuss-Taste)</option>
+        <option value="off">Aus (nur Start- und Par-Signal)</option>
+      </select>
+      <p>Für Dry Fire ohne Knall: „Aus" nutzt nur Zufallsstart und Par-Signal. „Mikrofon" erkennt nur dann Schüsse, wenn das Geräusch laut genug ist – siehe Mikrofon-Test.</p>
+    </div>
+    <div class="set">
+      <h3>Empfindlichkeit: <span id="sensv"></span> von 20</h3>
+      <input type="range" id="sens" min="1" max="20" step="1">
+      <p>Höher = reagiert auch auf leisere Geräusche (z. B. Abzugsklick). Niedriger = nur laute Schüsse. Tipp: Im Mikrofon-Test einen Schuss abgeben und den „höchsten Pegel“ ablesen, die Schwelle sollte deutlich darunter, aber über dem Umgebungsgeräusch liegen.</p>
+    </div>
+    <div class="set">
+      <h3>Sperrzeit: <span id="gapv"></span> ms</h3>
+      <input type="range" id="gap" min="50" max="500" step="10">
+      <p>Mindestabstand zwischen zwei erkannten Schüssen. Doppelt erkannte Schüsse (z. B. durch Echo) → erhöhen. Schnelle Schussfolgen werden nicht erkannt → verringern.
+    </div>
+    <div class="set">
+      <h3>Lautstärke Signalton: <span id="volv"></span> %</h3>
+      <input type="range" id="vol" min="10" max="100" step="5">
+    </div>
+    <div class="set">
+      <h3>Takt-Signal (Cadence)</h3>
+      <select id="cad">
+        <option value="0">Aus</option>
+        <option value="2">2,0 s</option>
+        <option value="1">1,0 s</option>
+        <option value="0.5">0,5 s</option>
+      </select>
+      <h3 style="margin-top:12px">Anzahl Takt-Töne: <span id="cadnv"></span></h3>
+      <input type="range" id="cadn" min="2" max="20" step="1">
+      <p>Nach dem Startton folgt im gewählten Abstand je ein Takt-Ton, pro Ton ein Schuss. Der Durchgang endet nach Anzahl × Takt; eine Par-Zeit wird dann ignoriert. Bei Mikrofon-Erkennung können die Takt-Töne selbst als Schuss zählen: Lautstärke senken, Empfindlichkeit anpassen oder „Tippen“ nutzen.</p>
+    </div>
+    <div class="set">
+      <h3>Mikrofon-Test</h3>
+      <button class="big" id="test">Test starten</button>
+      <div id="meter"><div id="lvl"></div><div id="thr"></div></div>
+      <div id="testinfo"></div>
+      <p>Grüner Balken = aktueller Pegel, roter Strich = Auslöseschwelle. Wird die Schwelle überschritten, zählt der Test einen Schuss.</p>
+    </div>
+  </section>
+
+  <!-- HILFE -->
+  <section id="help" class="tab scroll">
+    <details class="drill">
+      <summary>So läuft ein Durchgang</summary>
+      <div class="body">
+        <ol>
+          <li>Im Reiter Timer die Startverzögerung wählen und bei Bedarf eine Par-Zeit einstellen.</li>
+          <li>Unter Optionen die Schusserkennung wählen (Mikrofon, Tippen oder Aus).</li>
+          <li>START tippen. Nach der Verzögerung ertönt der Startton, die Zeit läuft.</li>
+          <li>Übung ausführen. Erkannte Schüsse erscheinen mit Zeit und Split in der Liste.</li>
+          <li>Der Durchgang endet mit STOP oder, wenn eine Par-Zeit eingestellt ist, automatisch mit dem Par-Ton.</li>
+          <li>Danach zeigt die App die Auswertung. Mit NOCHMAL startest du den nächsten Durchgang.</li>
+        </ol>
+      </div>
+    </details>
+
+    <details class="drill">
+      <summary>Begriffe: Split, Rohzeit und mehr</summary>
+      <div class="body">
+        <ul>
+          <li><b>Split:</b> Zeit zwischen zwei aufeinanderfolgenden Schüssen.</li>
+          <li><b>1. Schuss:</b> Zeit vom Startsignal bis zum ersten Schuss.</li>
+          <li><b>Rohzeit:</b> Gesamtzeit vom Startsignal bis zum letzten Schuss.</li>
+          <li><b>Ø Split:</b> Durchschnitt aller Splits eines Durchgangs. Der erste Schuss zählt dabei nicht mit, weil er keinen Vorgänger hat.</li>
+          <li><b>Schnellster / langsamster Split:</b> kürzester und längster Abstand zwischen zwei Schüssen.</li>
+          <li><b>Par-Zeit:</b> feste Zeitvorgabe, siehe eigener Abschnitt.</li>
+        </ul>
+        <p>Die App zeigt Zeiten auf Hundertstelsekunden. Strafzeiten und eine daraus berechnete Gesamtzeit (Rohzeit plus Strafen) kennt die App nicht.</p>
+        <p class="srcline">Quelle: Wikipedia („Shot timer“).</p>
+      </div>
+    </details>
+
+    <details class="drill">
+      <summary>Par-Zeit</summary>
+      <div class="body">
+        <h4>Was ist das?</h4>
+        <p>Die Par-Zeit ist eine feste Zeitvorgabe für eine Übung. Der Timer gibt ein Startsignal und nach der eingestellten Zeit ein zweites Signal. Dazwischen musst du die Aufgabe schaffen, zum Beispiel ziehen und einen Treffer setzen.</p>
+        <h4>Wofür nutzt man sie?</h4>
+        <ul>
+          <li><b>Tempo steuern statt nur messen:</b> Du übst gegen eine Vorgabe und siehst sofort, ob du sie geschafft hast. Besonders im Dry Fire ist das ein gängiges Werkzeug.</li>
+          <li><b>Schrittweise schneller werden:</b> Die Par-Zeit wird immer weiter verkürzt, bis man sie nicht mehr schafft. Ein Autor kürzt sie um etwa 0,20 s, sobald er sie geschafft hat.</li>
+          <li><b>Qualität prüfen:</b> Bei den par-getimten Drills der Mantis Laser Academy muss der Schuss vor dem Par-Ton brechen. Zu schnelles Schießen ohne saubere Visierung bringt also nichts.</li>
+        </ul>
+        <h4>So funktioniert sie in dieser App</h4>
+        <ul>
+          <li>Du stellst die Par-Zeit im Reiter Timer ein, in Schritten von 0,1 s (Tasten −1, −0,1, +0,1, +1). Bei „aus“ gibt es keine Par-Zeit.</li>
+          <li>Nach dem Startton läuft die Zeit. Beim zweiten, tieferen Ton endet der Durchgang automatisch. Schüsse nach dem Par-Ton werden nicht gezählt.</li>
+          <li>Ohne Par-Zeit beendest du den Durchgang selbst mit STOP.</li>
+          <li>Im Cadence-Modus (Optionen) wird die Par-Zeit ignoriert. Dort bestimmen Takt × Anzahl das Ende.</li>
+          <li>Die Par-Werte in den Drill-Karten sind Beispiele aus den Quellen oder Startwerte. Stelle sie so ein, dass du sie mit sauberen Treffern gerade noch schaffst.</li>
+        </ul>
+        <p class="srcline">Quellen: Wikipedia („Shot timer“), Field &amp; Stream (Richard Mann), huntinggearguy.com (Mantis Laser Academy), blog.ammosquared.com, mantisx.com.</p>
+      </div>
+    </details>
+
+    <details class="drill">
+      <summary>Startverzögerung</summary>
+      <div class="body">
+        <ul>
+          <li><b>Sofort:</b> Der Startton kommt unmittelbar nach START.</li>
+          <li><b>3 s fest:</b> Der Startton kommt nach genau drei Sekunden.</li>
+          <li><b>Zufall (1–4 s, 2–6 s, 0–10 s):</b> Der Startton kommt nach einer zufälligen Zeit innerhalb des Bereichs. Du kannst den Zeitpunkt nicht vorhersehen.</li>
+        </ul>
+        <p>Auch bei echten Shot-Timern ist ein sofortiger oder ein verzögerter Start üblich, entweder nach einer festen Anzahl Sekunden oder innerhalb eines Zeitbereichs. Mit ABBRECHEN kannst du während der Wartezeit jederzeit stoppen.</p>
+        <p class="srcline">Quelle: Wikipedia („Shot timer“).</p>
+      </div>
+    </details>
+
+    <details class="drill">
+      <summary>Schusserkennung und Empfindlichkeit</summary>
+      <div class="body">
+        <h4>Die drei Modi</h4>
+        <ul>
+          <li><b>Mikrofon:</b> Die App erkennt Schüsse am Geräusch. Der Zugriff auf das Mikrofon muss erlaubt sein.</li>
+          <li><b>Tippen:</b> Du tippst auf die Taste SCHUSS. Nützlich, wenn das Mikrofon nichts erkennt.</li>
+          <li><b>Aus:</b> Nur Startton und Par-Ton, keine Schusserfassung.</li>
+        </ul>
+        <h4>Einstellungen für das Mikrofon</h4>
+        <ul>
+          <li><b>Empfindlichkeit (1–20):</b> Höher reagiert auch auf leisere Geräusche, niedriger nur auf laute. Laute Waffen lösen meist ohnehin aus, leise Waffen brauchen oft eine höhere Empfindlichkeit. Ist sie zu hoch, können Geräusche von anderen Schützen oder Sprache als Schuss zählen.</li>
+          <li><b>Sperrzeit (50–500 ms):</b> Mindestabstand zwischen zwei erkannten Schüssen. Bei doppelt erkannten Schüssen, etwa durch Echo, erhöhen. Bei verschluckten schnellen Schussfolgen verringern.</li>
+          <li><b>Mikrofon-Test (Optionen):</b> Zeigt Pegel, Schwelle und den höchsten gemessenen Pegel in Prozent. Gib einen Schuss ab und stelle die Schwelle deutlich darunter, aber über dem Umgebungsgeräusch ein.</li>
+          <li>Nach dem Startton blendet die App das Mikrofon kurz aus, damit der Ton selbst nicht als Schuss zählt.</li>
+        </ul>
+        <h4>Gut zu wissen</h4>
+        <p>Handy-Apps gelten als weniger zuverlässig als eigene Shot-Timer, weil Handy-Mikrofone Schüsse schlechter aufnehmen. In Hallen kann Echo Fehlauslösungen verursachen. Viele nutzen eine Handy-App deshalb vor allem für die Par-Funktion im Dry Fire. Prüfe die Erkennung daher vor jeder Session mit dem Mikrofon-Test.</p>
+        <p class="srcline">Quelle: Wikipedia („Shot timer“).</p>
+      </div>
+    </details>
+
+    <details class="drill">
+      <summary>Dry Fire mit der App</summary>
+      <div class="body">
+        <ul>
+          <li>Ohne Knall erkennt das Mikrofon oft nichts. Stelle dann die Schusserkennung auf <b>Aus</b> und nutze Zufallsstart und Par-Zeit.</li>
+          <li>Wenn du Zeiten pro Schuss willst, nutze <b>Tippen</b> oder probiere das Mikrofon mit hoher Empfindlichkeit im Mikrofon-Test.</li>
+          <li>Übungen mit Anleitung findest du in den Reitern Drills und Dry Fire. Dort übernimmt „Auf Timer anwenden“ die passenden Einstellungen.</li>
+          <li>Dry Fire nur mit entladener, geprüfter Waffe und ohne Munition im Raum. Die vier Sicherheitsregeln stehen im Reiter Dry Fire.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="drill">
+      <summary>Cadence (Takt-Schießen)</summary>
+      <div class="body">
+        <ul>
+          <li>Mantis bietet Cadence-Drills mit 2,0, 1,0 und 0,5 s Abstand: ein Schuss pro Taktintervall.</li>
+          <li>In der App stellst du unter Optionen Takt und Anzahl der Takt-Töne ein. Nach dem Startton folgt im gewählten Abstand je ein Ton, pro Ton ein Schuss.</li>
+          <li>Der Durchgang endet nach Anzahl × Takt. Eine Par-Zeit wird dabei ignoriert.</li>
+          <li>Bei Mikrofon-Erkennung können die Takt-Töne selbst als Schuss zählen. Dann Lautstärke senken, Empfindlichkeit anpassen oder Tippen nutzen.</li>
+        </ul>
+        <p class="srcline">Quelle: mantisx.com (Drill-Liste der App).</p>
+      </div>
+    </details>
+
+    <details class="drill">
+      <summary>Verlauf</summary>
+      <div class="body">
+        <ul>
+          <li>Jeder Durchgang mit mindestens einem erfassten Schuss wird gespeichert, maximal die letzten 200.</li>
+          <li>Tippe einen Eintrag an, um alle Schüsse mit Zeit und Split zu sehen.</li>
+          <li>Der Verlauf liegt nur auf deinem Gerät. Werden die Browserdaten gelöscht, ist er weg.</li>
+          <li>Löschen: „Verlauf löschen“ zweimal antippen.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="drill">
+      <summary>Grenzen der App</summary>
+      <div class="body">
+        <ul>
+          <li>Die Wiedergabeverzögerung des Handys beim Startton ist nicht herausgerechnet. Die Zeit bis zum ersten Schuss kann dadurch leicht abweichen, die Splits sind davon nicht betroffen.</li>
+          <li>Legst du die App in den Hintergrund, wird der Durchgang beendet.</li>
+          <li>Der Bildschirm bleibt während eines Durchgangs an, sofern dein Gerät das unterstützt.</li>
+          <li>Nicht enthalten: Strafzeiten, mehrere Par-Zeiten pro Durchgang, Bluetooth-Anbindung.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- VERLAUF -->
+  <section id="hist" class="tab scroll">
+    <div id="hlist"></div>
+    <button class="danger" id="hclear">Verlauf löschen</button>
+  </section>
+</div>
+
+<script>
+try{ if('serviceWorker' in navigator){ window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); } }catch(e){}
+</script>
+<div id="rules">
+  <div class="rbox">
+    <h2>Die 4 Sicherheitsregeln</h2>
+    <div class="rsub">nach Jeff Cooper – gelten auch im Dry Fire</div>
+    <ol class="rlist" id="rulelist"></ol>
+    <div class="rnote">Dry Fire: Waffe sichtbar und fühlbar prüfen, entladen und alle scharfe Munition aus dem Raum bringen.</div>
+    <button id="rulesok">Gelesen und verstanden</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var BEEP_LEN = 0.2;      // s, Startton
+  var IGNORE_MS = 300;     // Erkennung nach Startton kurz ausblenden (Eigen-Echo)
+  var CAD_LEN = 0.06;      // s, Takt-Ton
+  var GAP_MS = 100;        // Mindestabstand zwischen zwei erkannten Schüssen
+
+  /* ---------- Speicher ---------- */
+  function load(k, def){
+    try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : def; }catch(e){ return def; }
+  }
+  function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+
+  var S = load('st_settings', {delay:'r14', par:0, detect:'mic', sens:6, vol:80, gap:100, v:2});
+  if(S.v !== 2){
+    S.sens = Math.max(1, Math.min(20, Math.round(1 + Math.log(0.8 / (0.02 + (10 - (S.sens || 5)) * 0.08)) / 4.382 * 19)));
+    S.gap = 100; S.v = 2; save('st_settings', S);
+  }
+  if(S.cad === undefined){ S.cad = 0; S.cadN = 5; S.drill = ''; }
+  var HIST = load('st_hist', []);
+
+  /* ---------- Zustand ---------- */
+  var state = 'idle';   // idle | wait | run | done
+  var t0 = 0, shots = [], timers = {}, scheduled = [], runPar = 0, ignoreWins = [];
+  var micTest = false, testCount = 0, testMax = 0, peakHold = 0, lvlShown = 0, lastDet = 0, raf = 0;
+  var ctx = null, stream = null, srcNode = null, proc = null, micOn = false, wl = null;
+
+  function f(t, d){
+    if(t === null || t === undefined || isNaN(t)) return '–';
+    return t.toFixed(d === undefined ? 2 : d).replace('.', ',');
+  }
+  function thr(){ return 0.8 * Math.pow(0.0125, (S.sens - 1) / 19); }
+
+  /* ---------- Audio ---------- */
+  function ensureCtx(){
+    if(!ctx){ var AC = window.AudioContext || window.webkitAudioContext; ctx = new AC(); }
+    return ctx;
+  }
+  function beepAt(when, freq, dur){
+    var c = ensureCtx(), o = c.createOscillator(), g = c.createGain();
+    o.type = 'square'; o.frequency.value = freq;
+    g.gain.value = 0.5 * S.vol / 100;
+    o.connect(g); g.connect(c.destination);
+    o.start(when); o.stop(when + dur);
+    return o;
+  }
+  function startMic(){
+    if(micOn) return Promise.resolve();
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      return Promise.reject(new Error('nomic'));
+    }
+    return navigator.mediaDevices.getUserMedia({
+      audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false }
+    }).then(function(s){
+      stream = s;
+      var c = ensureCtx();
+      srcNode = c.createMediaStreamSource(s);
+      proc = c.createScriptProcessor(512, 1, 1);
+      proc.onaudioprocess = function(e){
+        var d = e.inputBuffer.getChannelData(0), pk = 0, a, i;
+        for(i = 0; i < d.length; i++){ a = d[i] < 0 ? -d[i] : d[i]; if(a > pk) pk = a; }
+        audioFrame(pk, performance.now());
+      };
+      srcNode.connect(proc);
+      proc.connect(c.destination);
+      micOn = true;
+    });
+  }
+  function stopMic(){
+    if(!micOn) return;
+    try{ proc.onaudioprocess = null; srcNode.disconnect(); proc.disconnect(); }catch(e){}
+    try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+    micOn = false;
+  }
+  function ignored(now){
+    var i;
+    for(i = 0; i < ignoreWins.length; i++){ if(now >= ignoreWins[i][0] && now < ignoreWins[i][1]) return true; }
+    return false;
+  }
+  function audioFrame(pk, now){
+    if(pk > peakHold) peakHold = pk;
+    if(micTest && pk > testMax) testMax = pk;
+    if(pk < thr() || now - lastDet < S.gap) return;
+    if(state === 'run' && S.detect === 'mic'){
+      if(!ignored(now)){ lastDet = now; addShot(now); }
+    }else if(micTest){
+      lastDet = now; testCount++;
+    }
+  }
+
+  /* ---------- Bildschirm wach halten ---------- */
+  function lock(){
+    try{ if(navigator.wakeLock){ navigator.wakeLock.request('screen').then(function(l){ wl = l; }).catch(function(){}); } }catch(e){}
+  }
+  function unlock(){ try{ if(wl){ wl.release(); wl = null; } }catch(e){} }
+
+  /* ---------- Anzeige ---------- */
+  function setState(s){
+    state = s;
+    document.body.setAttribute('data-state', s);
+    var b = $('go');
+    if(s === 'wait'){ b.textContent = 'ABBRECHEN'; b.className = 'stop'; }
+    else if(s === 'run'){ b.textContent = 'STOP'; b.className = 'stop'; }
+    else if(s === 'done'){ b.textContent = 'NOCHMAL'; b.className = ''; }
+    else { b.textContent = 'START'; b.className = ''; }
+  }
+  function setStatus(t){ $('status').textContent = t; }
+
+  function summarize(sh){
+    var n = sh.length;
+    if(!n) return {n:0};
+    var sp = [], i, sum = 0;
+    for(i = 1; i < n; i++){ sp.push(sh[i] - sh[i-1]); sum += sh[i] - sh[i-1]; }
+    return {
+      n:n, first:sh[0], raw:sh[n-1],
+      avg: sp.length ? sum / sp.length : null,
+      fast: sp.length ? Math.min.apply(null, sp) : null,
+      slow: sp.length ? Math.max.apply(null, sp) : null
+    };
+  }
+  function listHTML(sh){
+    if(!sh.length) return '';
+    var h = '<div class="row h"><span>Nr.</span><span>Zeit (s)</span><span>Split (s)</span></div>', i;
+    for(i = 0; i < sh.length; i++){
+      h += '<div class="row"><span>' + (i+1) + '</span><span>' + f(sh[i]) + '</span><span>' +
+           (i ? f(sh[i] - sh[i-1]) : '–') + '</span></div>';
+    }
+    return h;
+  }
+  function renderList(){
+    var el = $('list');
+    if(!shots.length){
+      el.innerHTML = '<div class="empty">' + (state === 'idle' || state === 'done' ?
+        'Noch keine Schüsse.' : '') + '</div>';
+    }else{
+      el.innerHTML = listHTML(shots);
+      el.scrollTop = el.scrollHeight;
+    }
+  }
+  function sumHTML(m){
+    if(!m.n) return '';
+    function box(v, l){ return '<div><b>' + v + '</b><span>' + l + '</span></div>'; }
+    return box(m.n, 'Schüsse') + box(f(m.first), '1. Schuss') + box(f(m.raw), 'Rohzeit') +
+           box(f(m.avg), 'Ø Split') + box(f(m.fast), 'schnellster') + box(f(m.slow), 'langsamster');
+  }
+  function renderPar(){ $('parv').textContent = S.par > 0 ? f(S.par, 1) + ' s' : 'aus'; }
+
+  /* ---------- Ablauf ---------- */
+  function delaySec(){
+    switch(S.delay){
+      case 'f3':   return 3;
+      case 'r14':  return 1 + Math.random() * 3;
+      case 'r26':  return 2 + Math.random() * 4;
+      case 'r010': return Math.random() * 10;
+      default:     return 0;
+    }
+  }
+  function micError(){
+    return 'Mikrofon nicht verfügbar. Zugriff erlauben oder Schusserkennung „Tippen" / „Aus" wählen.';
+  }
+  function start(){
+    if(state === 'wait' || state === 'run') return;
+    if(micTest){ micTest = false; $('test').textContent = 'Test starten'; }
+    try{ if(navigator.audioSession){ navigator.audioSession.type = (S.detect === 'mic') ? 'play-and-record' : 'playback'; } }catch(e){}
+    var c = ensureCtx();
+    var p = (S.detect === 'mic') ? startMic() : Promise.resolve();
+    Promise.resolve(c.resume ? c.resume() : 0).then(function(){ return p; }).then(go).catch(function(){
+      setState('idle'); setStatus(micError());
+    });
+  }
+  function go(){
+    var c = ensureCtx(), d = Math.max(0.05, delaySec()), at = c.currentTime + d, k;
+    runPar = S.cad > 0 ? S.cad * S.cadN : S.par;
+    t0 = performance.now() + d * 1000;
+    scheduled = [beepAt(at, 1800, BEEP_LEN)];
+    ignoreWins = [[t0, t0 + IGNORE_MS]];
+    if(S.cad > 0){
+      for(k = 1; k < S.cadN; k++){
+        scheduled.push(beepAt(at + k * S.cad, 1500, CAD_LEN));
+        ignoreWins.push([t0 + k * S.cad * 1000, t0 + k * S.cad * 1000 + CAD_LEN * 1000 + 50]);
+      }
+    }
+    if(runPar > 0) scheduled.push(beepAt(at + runPar, 1200, 0.4));
+    shots = []; lastDet = 0;
+    $('sum').innerHTML = '';
+    $('clock').textContent = '–,––';
+    renderList();
+    setState('wait'); setStatus('Achtung …');
+    lock();
+    timers.start = setTimeout(function(){
+      setState('run'); setStatus(S.detect === 'off' ? 'Läuft' : 'Läuft – Schüsse werden erfasst');
+      ensureTick();
+    }, d * 1000);
+    if(runPar > 0){
+      timers.par = setTimeout(function(){ endRun('par'); }, (d + runPar) * 1000);
+    }
+  }
+  function addShot(now){
+    var t = (now - t0) / 1000;
+    if(t < 0) return;
+    if(runPar > 0 && t > runPar) return;
+    shots.push(t);
+    renderList();
+    $('status').textContent = 'Schüsse: ' + shots.length;
+  }
+  function endRun(reason){
+    if(state !== 'wait' && state !== 'run') return;
+    var wasRun = (state === 'run');
+    clearTimeout(timers.start); clearTimeout(timers.par);
+    scheduled.forEach(function(o){ try{ o.stop(0); }catch(e){} });
+    scheduled = [];
+    if(!wasRun){
+      setState('idle'); $('clock').textContent = f(0); setStatus('Abgebrochen');
+    }else{
+      var el = (performance.now() - t0) / 1000;
+      if(reason === 'par') el = runPar;
+      $('clock').textContent = f(el);
+      setState('done');
+      var m = summarize(shots);
+      $('sum').innerHTML = sumHTML(m);
+      setStatus(reason === 'par' ? (S.cad > 0 ? 'Takt beendet' : 'Par-Zeit abgelaufen') : 'Gestoppt');
+      renderList();
+      if(shots.length){
+        HIST.unshift({ts:Date.now(), delay:S.delay, par:(S.cad > 0 ? 0 : S.par), cad:S.cad, drill:S.drill, det:S.detect, shots:shots.slice()});
+        if(HIST.length > 200) HIST.length = 200;
+        save('st_hist', HIST);
+        renderHist();
+      }
+    }
+    if(!micTest) stopMic();
+    unlock();
+  }
+
+  /* ---------- Zeichnen ---------- */
+  function drawLevel(){
+    var v = Math.sqrt(peakHold); peakHold = 0;
+    lvlShown = Math.max(v, lvlShown * 0.92);
+    $('lvl').style.width = Math.min(100, lvlShown * 100) + '%';
+    $('thr').style.left = Math.min(99, Math.sqrt(thr()) * 100) + '%';
+    if(micTest) $('testinfo').textContent = 'Erkannte Schüsse: ' + testCount +
+      ' · höchster Pegel: ' + Math.round(testMax * 100) + ' % · Schwelle: ' + Math.round(thr() * 100) + ' %';
+  }
+  function tick(){
+    raf = 0;
+    if(state === 'run'){
+      var t = (performance.now() - t0) / 1000;
+      if(runPar > 0 && t > runPar) t = runPar;
+      $('clock').textContent = f(t);
+    }
+    if(micTest) drawLevel();
+    if(state === 'run' || micTest) raf = requestAnimationFrame(tick);
+  }
+  function ensureTick(){ if(!raf) raf = requestAnimationFrame(tick); }
+
+  /* ---------- Verlauf ---------- */
+  var DELAYS = {inst:'Sofort', f3:'3 s', r14:'Zufall 1–4 s', r26:'Zufall 2–6 s', r010:'Zufall 0–10 s'};
+  var DETS = {mic:'Mikrofon', tap:'Tippen', off:'Aus'};
+  function renderHist(){
+    var el = $('hlist');
+    if(!HIST.length){ el.innerHTML = '<div class="empty">Noch keine Einträge.</div>'; return; }
+    var h = '', i, r, m;
+    for(i = 0; i < HIST.length; i++){
+      r = HIST[i]; m = summarize(r.shots);
+      h += '<div class="h-item" data-i="' + i + '">' +
+        '<div class="t">' + new Date(r.ts).toLocaleString('de-DE') + ' · Start: ' + (DELAYS[r.delay] || '') +
+        (r.par > 0 ? ' · Par ' + f(r.par, 1) + ' s' : '') + (r.cad > 0 ? ' · Takt ' + f(r.cad, 1) + ' s' : '') + ' · ' + (DETS[r.det] || '') + (r.drill ? ' · ' + r.drill : '') + '</div>' +
+        '<div class="s">' + m.n + ' Schüsse · 1. Schuss ' + f(m.first) + ' · Rohzeit ' + f(m.raw) +
+        (m.avg !== null ? ' · Ø Split ' + f(m.avg) : '') + '</div>' +
+        '<div class="d">' + listHTML(r.shots) + '</div></div>';
+    }
+    el.innerHTML = h;
+  }
+
+  /* ---------- Drills ---------- */
+  var DRILLS = [
+    {n:'Compressed Surprise Break', q:'Mantis',
+     d:['Ziel in ca. 6,4 m (7 yd), Waffe im Holster.',
+        'Beim Signal: ziehen, anvisieren, einen Schuss so schnell wie möglich. Abzug sauber durchziehen, das Visier darf nicht wandern.',
+        'Nach jedem Schuss zurück in die Ausgangsposition und mit START ein neues Signal starten (bei Mantis setzt sich das Signal nach jedem Schuss zurück).'],
+     v:[{l:'Auf Timer anwenden (Zufallsstart 1–4 s)', s:{delay:'r14', par:0, cad:0}}]},
+    {n:'Shot Timer (freier Durchgang)', q:'Mantis',
+     d:['Signal abwarten, dann eine beliebige Übung ausführen (z. B. Ziehen und Schießen).',
+        'Jeder erkannte Schuss wird mit Zeit und Split erfasst. Mit STOP beenden.'],
+     v:[{l:'Auf Timer anwenden', s:{delay:'r14', par:0, cad:0}}]},
+    {n:'Par Timer', q:'Mantis',
+     d:['Eine Aufgabe (auch im Dry Fire) gegen eine feste Zeit ausführen.',
+        'Der Schuss muss vor dem Par-Ton brechen, so läuft auch „Holster Draw – Par Timed“ in der Mantis Laser Academy.',
+        'Par-Zeit schrittweise verkürzen. Mit den Tasten −1 / −0,1 / +0,1 / +1 auf dem Timer-Bildschirm einstellbar.'],
+     v:[{l:'Mit Par 3,0 s starten (Startwert, anpassen)', s:{delay:'r14', par:3, cad:0}}]},
+    {n:'Cadence (Takt-Schießen)', q:'Mantis',
+     d:['Mantis bietet Cadence 2.0, 1.0 und 0.5: ein Schuss pro Takt-Intervall von 2,0, 1,0 bzw. 0,5 s.',
+        'Nach dem Startton kommt im Intervall je ein Takt-Ton, pro Ton ein Schuss.',
+        'Die Anzahl der Takt-Töne stellst du unter Optionen ein (Startwert 5).',
+        'Mantis nennt Cadence als Übung für Abzugsmodulation; 0,5 s ist die schnellste Stufe.'],
+     v:[{l:'Cadence 2,0 s', n:'Cadence 2,0 s', s:{delay:'r14', par:0, cad:2}},
+        {l:'Cadence 1,0 s', n:'Cadence 1,0 s', s:{delay:'r14', par:0, cad:1}},
+        {l:'Cadence 0,5 s', n:'Cadence 0,5 s', s:{delay:'r14', par:0, cad:0.5}}]},
+    {n:'Perfect Trigger Control', q:'Mantis',
+     d:['Zeit lassen: Ziel ist die Feinabstimmung der Abzugskontrolle.',
+        'Visier beobachten, es darf beim Auslösen nicht wandern.'],
+     v:[{l:'Auf Timer anwenden (ohne Verzögerung, ohne Par)', s:{delay:'inst', par:0, cad:0}}]},
+    {n:'Einhändig: Primary / Support Hand Only', q:'Mantis',
+     d:['Pistole nur mit der starken Hand, danach nur mit der Unterstützungshand führen und schießen.',
+        'Bei Mantis Teil der Trigger-Control-Übungen: ruhiges Visierbild beim Auslösen.'],
+     v:[{l:'Auf Timer anwenden', s:{delay:'r14', par:0, cad:0}}]},
+    {n:'Präsentation (Ziehen) und Surprise Break', q:'Mantis',
+     d:['Waffe sicher zum Ziel bringen, Visierbild aufbauen, sauberer Schuss.',
+        'Nur so schnell, wie es sicher möglich ist; mit der Zeit schneller werden.',
+        'Varianten laut Mantis: Ziel vorne, 90° rechts oder links, aus dem Sitzen, hinter Deckung, Schuss aus der Guard-Position.'],
+     v:[{l:'Auf Timer anwenden', s:{delay:'r14', par:0, cad:0}}]},
+    {n:'Nachladen (Reload)', q:'Mantis',
+     d:['In Battery: Schlitten vorne. Out of Battery: Schlitten hinten verriegelt. Tactical: im ausgewechselten Magazin ist noch Munition.',
+        'Im Dry Fire Störungen und Nachladen mit Dummy-Patronen nachstellen (Mantis).',
+        'Mit dem Timer die Zeit vom Signal bis zum nächsten Schuss messen.'],
+     v:[{l:'Auf Timer anwenden', s:{delay:'r14', par:0, cad:0}}]},
+    {n:'Bill Drill', q:'Standarddrill',
+     d:['Ziel in ca. 6,4 m (7 yd). Start: Waffe im Holster, Hände seitlich, Blick zum Ziel.',
+        'Beim Signal ziehen und 6 Schuss so schnell wie möglich in die A-Zone.',
+        'Wer zu schnell schießt, bekommt oft schlechte Visierung und Fehlschüsse: erst sauber, dann schneller.',
+        'Par-Beispiel (Outdoor Life): 5 s.'],
+     v:[{l:'Mit Par 5,0 s anwenden', s:{delay:'r14', par:5, cad:0}}]},
+    {n:'El Presidente', q:'Standarddrill',
+     d:['Drei Ziele nebeneinander im Abstand von je 1 m, Entfernung ca. 9 m (10 yd).',
+        'Start: Rücken zu den Zielen, Hände in Kapitulationshaltung (über Schulterhöhe), Waffe im Holster.',
+        'Beim Signal umdrehen, ziehen, auf jedes Ziel 2 Schuss, nachladen, dann nochmals 2 Schuss auf jedes Ziel (12 Schuss).',
+        'Wertung nach rifleconfigurator.com: Der Durchgang zählt nur, wenn alle 12 Treffer in der A-Zone liegen. Unter 10 s gilt als Intermediate, unter 7 s als Advanced.'],
+     v:[{l:'Mit Par 10,0 s anwenden', s:{delay:'r14', par:10, cad:0}}]},
+    {n:'Ready-Up', q:'Standarddrill (auch Mantis)',
+     d:['Entfernung ca. 9 m (10 yd), Start im Low Ready.',
+        'Beim Signal Waffe anheben und 10 Schuss auf eine B8-Scheibe schießen.',
+        'Zeitvorgabe laut Safariland/CADRE: 10 Sekunden.'],
+     v:[{l:'Mit Par 10,0 s anwenden', s:{delay:'r14', par:10, cad:0}}]}
+  ];
+  var RULES = [
+    ['Alle Waffen sind immer geladen.', 'All guns are always loaded.'],
+    ['Richte die Mündung nie auf etwas, das du nicht zerstören willst.', 'Never let the muzzle cover anything you are not willing to destroy.'],
+    ['Finger weg vom Abzug, bis die Visierung auf dem Ziel ist.', 'Keep your finger off the trigger until your sights are on the target.'],
+    ['Sei dir deines Ziels sicher und wisse, was dahinter liegt.', 'Be sure of your target and what is beyond it.']
+  ];
+  var DRYFIRE = [
+    {n:'Vorbereitung und Sicherheits-Check', q:'AmmoToGo / Safariland',
+     d:['Waffe sichtbar und fühlbar prüfen (Patronenlager, Magazin), dann ein zweites Mal prüfen. Ist eine zweite Person im Raum, prüft sie auch.',
+        'Alle scharfe Munition aus dem Raum bringen, am besten in einen anderen, wenn möglich abschließbaren Raum.',
+        'Sicheren Hintergrund wählen und wissen, wo ein Geschoss stoppen würde. Safariland nutzt ein Bücherregal mit schweren Büchern.',
+        'Bei jeder Unterbrechung (Telefon, Pause) die Waffe vor dem Weitermachen erneut prüfen.',
+        'Ein festes Sicherheitsritual jedes Mal gleich durchführen.']},
+    {n:'Wall Drill', q:'AmmoToGo',
+     d:['Trainiert Abzugskontrolle. Du brauchst eine entladene Pistole und eine kahle, helle Wand ohne Zielpunkte (Bild, Schalter, Kratzer).',
+        'Nah an die Wand gehen: Die Mündung ist nur 1–2 Zoll (ca. 2,5–5 cm) von der Wand entfernt.',
+        'Den Blick ganz auf das Korn richten (durch die Kimme), Waffe ruhig halten, Abzug betätigen.',
+        'Ziel: Beim Klick darf sich das Korn nicht bewegen.',
+        'Steigerung: einhändig mit starker Hand, dann mit der schwachen Hand.']},
+    {n:'Balance-Drill (Münzen-Drill)', q:'AmmoToGo',
+     d:['Trainiert Abzugskontrolle. Du brauchst eine entladene Pistole und eine Münze.',
+        'Münze hinter dem Korn auf den Schlitten legen, auf eine kahle Wand oder einen anderen sicheren Zielpunkt zielen.',
+        'Abzug so gleichmäßig ziehen, dass die Münze nicht herunterfällt.',
+        'Schwerer: Münze direkt auf das Korn legen. Auch einhändig üben.']},
+    {n:'Aufwärmen (3 Minuten)', q:'Safariland',
+     d:['5 langsame, saubere Züge aus verdeckter Trageweise.',
+        '5 Visierbild-Wiederholungen: Das Korn ist jedes Mal gestochen scharf.',
+        '5 saubere Abzugsbetätigungen, dabei auf Visierbewegung achten.']},
+    {n:'Ziehen bis zum ersten Schuss (Par)', q:'Safariland / SIG Sauer / Pistol-Training',
+     d:['Mit Par-Timer: ziehen und den ersten Schuss sauber setzen, ohne zu hetzen. Nachhalten (Follow-through), damit du das Zielbild beurteilen kannst (RECOIL).',
+        'SIG Sauer Academy: Start mit Händen locker an der Seite, in 1,5 s ziehen und korrekten Griff und korrektes Visierbild erreichen.',
+        'Pistol-Training: Par etwas schneller als deine normale Zugzeit wählen (Beispiel: Zug in 0,8 s, Par 0,6 s).'],
+     v:[{l:'Mit Par 1,5 s anwenden (SIG-Beispiel)', s:{delay:'r14', par:1.5, cad:0}}]},
+    {n:'Ziehen mit halbem Tempo', q:'guns.com',
+     d:['Einen festen Berührungspunkt nutzen (Mützenschirm oder Gehörschutz), damit der Zug jedes Mal gleich ist.',
+        '10 bis 12 Wiederholungen.',
+        'Par: doppelte Zeit deines Zugs bei halbem Tempo (Beispiel: 1 s Zug bei 50 % Tempo ergibt Par 2 s).'],
+     v:[{l:'Mit Par 2,0 s anwenden (Beispiel)', s:{delay:'r14', par:2, cad:0}}]},
+    {n:'Press-Out', q:'Pistol-Training',
+     d:['Abzugsbetätigung mit dem Vorbringen der Waffe koordinieren: Der Abzug bricht, wenn die Waffe zielt.',
+        'Kein Par nötig, oft ohne Timer. Eine Minute ist ein guter Anfang, bei Bedarf länger.',
+        'Danach nur mit der starken Hand und nur mit der Unterstützungshand wiederholen.']},
+    {n:'Abzug mit Tempo', q:'Pistol-Training / SIG Sauer',
+     d:['Auf den kleinsten Punkt zielen.',
+        'Beim Signal den Abzug so hart und schnell wie möglich durchziehen, ohne das Visierbild zu stören.',
+        'Pistol-Training: ohne Par. SIG Sauer Academy („Wall Drill 3.0“): bis zum Par-Ton. Das Zurücksetzen des Abzugs ist dabei unwichtig, ein toter Abzug ist in Ordnung.'],
+     v:[{l:'Mit Zufallsstart anwenden (ohne Par)', s:{delay:'r14', par:0, cad:0}}]},
+    {n:'Nachladen', q:'Safariland / Pistol-Training / Vortex',
+     d:['Mit leeren Magazinen oder Dummys üben.',
+        'Pistol-Training-Beispiel: Zug mit offenem Magazinhalter in 1,1–1,2 s, Par 1,0 s.',
+        'Vortex-Beispiel: 1 Abzugsbetätigung, Nachladen, 1 weitere Abzugsbetätigung, Gesamt-Par meist 2,5–4 s.'],
+     v:[{l:'Mit Par 3,0 s anwenden (Startwert, anpassen)', s:{delay:'r14', par:3, cad:0}}]},
+    {n:'Zielwechsel und Mehrfachziele', q:'Safariland / Ammo Squared',
+     d:['Zwei Ziele an die Wand: erst die Augen zum neuen Ziel, dann das Visier, dann den Schuss lösen (Safariland).',
+        'Ammo Squared: 2 bis 6 Ziele im Raum aufstellen, Par von einigen Sekunden setzen und auf jedes Ziel abziehen.',
+        'Wurde das Par geschafft, kürzt der Autor es um etwa 0,20 s.'],
+     v:[{l:'Mit Par 5,0 s anwenden (Startwert, anpassen)', s:{delay:'r14', par:5, cad:0}}]},
+    {n:'15-Minuten-Routine', q:'Safariland (Lanny Barnes)',
+     d:['2 Min: Waffe dreifach prüfen, Munition aus dem Raum, sicheren Kugelfang einrichten.',
+        '3 Min: Aufwärmen (siehe oben).',
+        '8 Min: Kernübungen: Ziehen zum ersten Schuss mit Par-Timer, Nachladen mit leeren Magazinen oder Dummys, Zielwechsel zwischen zwei Zielen.',
+        '2 Min: Abkühlen: je eine langsame, perfekte Wiederholung jeder Übung, danach ein fehlerfreies Szenario vorstellen.',
+        'Grundgedanke der Autorin: lieber täglich kurze, gute Wiederholungen als selten lange.']}
+  ];
+  function renderCards(list, key, target){
+    var h = '', i, j, d;
+    for(i = 0; i < list.length; i++){
+      d = list[i];
+      h += '<details class="drill"><summary>' + d.n + ' <span class="tag">' + d.q + '</span></summary><div class="body"><ol>';
+      for(j = 0; j < d.d.length; j++) h += '<li>' + d.d[j] + '</li>';
+      h += '</ol>';
+      for(j = 0; j < (d.v || []).length; j++) h += '<button class="apply" data-k="' + key + '" data-i="' + i + '" data-j="' + j + '">' + d.v[j].l + '</button>';
+      h += '</div></details>';
+    }
+    $(target).innerHTML = h;
+  }
+  function renderDrills(){
+    renderCards(DRILLS, 'dr', 'dlist');
+    renderCards(DRYFIRE, 'df', 'flist');
+    var r = '', i;
+    for(i = 0; i < RULES.length; i++){
+      r += '<li><span class="n">' + (i + 1) + '</span><div><b>' + RULES[i][0] + '</b><i>' + RULES[i][1] + '</i></div></li>';
+    }
+    $('rulelist').innerHTML = r; $('rulelist2').innerHTML = r;
+  }
+  function renderMode(){
+    var p = [];
+    if(S.drill) p.push('Drill: ' + S.drill);
+    if(S.cad > 0) p.push('Takt ' + f(S.cad, 1) + ' s × ' + S.cadN + ' (Par wird ignoriert)');
+    $('modeinfo').textContent = p.join(' · ');
+  }
+  function refreshUI(){
+    $('delay').value = S.delay; renderPar();
+    $('cad').value = String(S.cad);
+    $('cadn').value = S.cadN; $('cadnv').textContent = S.cadN;
+    renderMode();
+  }
+  function applyPreset(name, set){
+    if(state === 'wait' || state === 'run') return;
+    if(set.delay) S.delay = set.delay;
+    if(set.par !== undefined) S.par = set.par;
+    S.cad = set.cad || 0;
+    S.drill = name; save('st_settings', S);
+    refreshUI(); showTab('timer');
+  }
+
+  /* ---------- Ereignisse ---------- */
+  function tapDown(e){ e.preventDefault(); if(state === 'run' && S.detect === 'tap') addShot(performance.now()); }
+  $('shot').addEventListener('touchstart', tapDown);
+  $('shot').addEventListener('mousedown', tapDown);
+
+  $('go').addEventListener('click', function(){
+    if(state === 'wait') endRun('abort');
+    else if(state === 'run') endRun('stop');
+    else start();
+  });
+
+  var tabs = document.querySelectorAll('nav button'), i;
+  function showTab(name){
+    var k;
+    for(k = 0; k < tabs.length; k++) tabs[k].className = tabs[k].getAttribute('data-tab') === name ? 'on' : '';
+    ['timer','drills','dryfire','set','hist','help'].forEach(function(id){ $(id).className = 'tab' + (id === name ? ' on' : '') + (id !== 'timer' ? ' scroll' : ''); });
+    if(name !== 'set' && micTest){ micTest = false; $('test').textContent = 'Test starten'; if(state === 'idle' || state === 'done') stopMic(); }
+  }
+  for(i = 0; i < tabs.length; i++){
+    tabs[i].addEventListener('click', function(){ showTab(this.getAttribute('data-tab')); });
+  }
+
+  $('delay').addEventListener('change', function(){ S.delay = this.value; S.drill = ''; save('st_settings', S); renderMode(); });
+  var pb = document.querySelectorAll('.par button');
+  for(i = 0; i < pb.length; i++){
+    pb[i].addEventListener('click', function(){
+      var v = Math.round((S.par + parseFloat(this.getAttribute('data-p'))) * 10) / 10;
+      S.par = Math.max(0, Math.min(99.9, v));
+      S.drill = ''; renderPar(); save('st_settings', S); renderMode();
+    });
+  }
+  $('detect').addEventListener('change', function(){
+    S.detect = this.value; document.body.setAttribute('data-detect', S.detect); save('st_settings', S);
+  });
+  $('sens').addEventListener('input', function(){
+    S.sens = parseInt(this.value, 10); $('sensv').textContent = S.sens; save('st_settings', S); if(micTest) drawLevel();
+  });
+  $('vol').addEventListener('input', function(){
+    S.vol = parseInt(this.value, 10); $('volv').textContent = S.vol; save('st_settings', S);
+  });
+  $('gap').addEventListener('input', function(){
+    S.gap = parseInt(this.value, 10); $('gapv').textContent = S.gap; save('st_settings', S);
+  });
+  function presetClick(e){
+    var b = e.target;
+    if(!b || !b.className || String(b.className).indexOf('apply') < 0) return;
+    var list = b.getAttribute('data-k') === 'df' ? DRYFIRE : DRILLS;
+    var d = list[parseInt(b.getAttribute('data-i'), 10)], v = d.v[parseInt(b.getAttribute('data-j'), 10)];
+    applyPreset(v.n || d.n, v.s);
+  }
+  $('dlist').addEventListener('click', presetClick);
+  $('flist').addEventListener('click', presetClick);
+  $('rulesok').addEventListener('click', function(){ $('rules').style.display = 'none'; });
+  $('cad').addEventListener('change', function(){ S.cad = parseFloat(this.value); S.drill = ''; save('st_settings', S); renderMode(); });
+  $('cadn').addEventListener('input', function(){
+    S.cadN = parseInt(this.value, 10); $('cadnv').textContent = S.cadN; save('st_settings', S); renderMode();
+  });
+  $('test').addEventListener('click', function(){
+    if(state === 'wait' || state === 'run') return;
+    if(micTest){
+      micTest = false; this.textContent = 'Test starten'; stopMic(); $('testinfo').textContent = '';
+      return;
+    }
+    var btn = this;
+    ensureCtx();
+    Promise.resolve(ctx.resume ? ctx.resume() : 0).then(startMic).then(function(){
+      micTest = true; testCount = 0; testMax = 0; btn.textContent = 'Test beenden'; ensureTick();
+    }).catch(function(){ $('testinfo').textContent = micError(); });
+  });
+  $('hlist').addEventListener('click', function(e){
+    var n = e.target;
+    while(n && n !== this && !(n.className && n.className.indexOf('h-item') > -1)) n = n.parentNode;
+    if(n && n !== this) n.classList.toggle('open');
+  });
+  $('hclear').addEventListener('click', function(){
+    var b = $('hclear');
+    if(!HIST.length) return;
+    if(b.getAttribute('data-ask') !== '1'){
+      b.setAttribute('data-ask','1'); b.textContent = 'Wirklich löschen? Nochmal tippen';
+      setTimeout(function(){ b.removeAttribute('data-ask'); b.textContent = 'Verlauf löschen'; }, 4000);
+      return;
+    }
+    b.removeAttribute('data-ask'); b.textContent = 'Verlauf löschen';
+    HIST = []; save('st_hist', HIST); renderHist();
+  });
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden && (state === 'wait' || state === 'run')) endRun(state === 'wait' ? 'abort' : 'stop');
+  });
+
+  /* ---------- Start ---------- */
+  $('delay').value = S.delay;
+  $('detect').value = S.detect;
+  document.body.setAttribute('data-detect', S.detect);
+  $('sens').value = S.sens; $('sensv').textContent = S.sens;
+  $('gap').value = S.gap;   $('gapv').textContent = S.gap;
+  $('vol').value = S.vol;   $('volv').textContent = S.vol;
+  $('thr').style.left = Math.sqrt(thr()) * 100 + '%';
+  renderDrills(); refreshUI(); renderList(); renderHist();
+})();
+</script>
+</body>
+</html>
