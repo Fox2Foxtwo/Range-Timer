@@ -4,23 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Schießtimer</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Schießtimer">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-
+<meta name="apple-mobile-web-app-title" content="Schießtimer">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Schießtimer</title>
 <style>
   :root{
     --bg:#14202b; --panel:#1d2d3b; --line:#32475a; --fg:#eef2f5; --mut:#93a6b5;
     --clock:#ffbf3c; --go:#1fa58a; --stop:#d9483b; --shot:#3b7fd4;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  button,nav,#clock,#btns{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
     font-family:Roboto,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
-  #app{display:flex;flex-direction:column;height:100%;max-width:640px;margin:0 auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  #app{display:flex;flex-direction:column;height:100%;height:100dvh;max-width:640px;margin:0 auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
   nav{display:flex;overflow-x:auto;border-bottom:1px solid var(--line)}
   nav button{flex:1 0 auto;padding:14px 8px;font-size:13px;white-space:nowrap;background:none;border:0;color:var(--mut);
     border-bottom:3px solid transparent}
@@ -58,6 +59,9 @@
   #btns{display:flex;gap:10px}
   #btns button{flex:1;height:72px;font-size:26px;font-weight:700;border:0;border-radius:10px;color:#fff}
   #go{background:var(--go)}
+  #reset{background:#4a5b6b;flex:0 0 34%!important}
+  body[data-state=wait] #reset, body[data-state=run] #reset{display:none}
+  body[data-state=wait] #clock{color:var(--mut)}
   #go.stop{background:var(--stop)}
   #shot{background:var(--shot);display:none}
   body[data-detect=tap][data-state=run] #shot{display:block}
@@ -126,6 +130,8 @@
         <select id="delay">
           <option value="inst">Sofort</option>
           <option value="f3">3 s fest</option>
+          <option value="f5">5 s fest</option>
+          <option value="f10">10 s fest</option>
           <option value="r14">Zufall 1–4 s</option>
           <option value="r26">Zufall 2–6 s</option>
           <option value="r010">Zufall 0–10 s</option>
@@ -148,6 +154,7 @@
     <div id="list" class="scroll"></div>
     <div id="btns">
       <button id="shot">SCHUSS</button>
+      <button id="reset">RESET</button>
       <button id="go">START</button>
     </div>
   </section>
@@ -284,7 +291,7 @@
       <div class="body">
         <ul>
           <li><b>Sofort:</b> Der Startton kommt unmittelbar nach START.</li>
-          <li><b>3 s fest:</b> Der Startton kommt nach genau drei Sekunden.</li>
+          <li><b>3 / 5 / 10 s fest:</b> Der Startton kommt nach genau dieser Zeit. Die Uhr zählt die Wartezeit sichtbar herunter.</li>
           <li><b>Zufall (1–4 s, 2–6 s, 0–10 s):</b> Der Startton kommt nach einer zufälligen Zeit innerhalb des Bereichs. Du kannst den Zeitpunkt nicht vorhersehen.</li>
         </ul>
         <p>Auch bei echten Shot-Timern ist ein sofortiger oder ein verzögerter Start üblich, entweder nach einer festen Anzahl Sekunden oder innerhalb eines Zeitbereichs. Mit ABBRECHEN kannst du während der Wartezeit jederzeit stoppen.</p>
@@ -345,9 +352,31 @@
         <ul>
           <li>Jeder Durchgang mit mindestens einem erfassten Schuss wird gespeichert, maximal die letzten 200.</li>
           <li>Tippe einen Eintrag an, um alle Schüsse mit Zeit und Split zu sehen.</li>
-          <li>Der Verlauf liegt nur auf deinem Gerät. Werden die Browserdaten gelöscht, ist er weg.</li>
+          <li>Der Verlauf liegt nur auf deinem Gerät. Werden die Browserdaten gelöscht, ist er weg. Safari löscht Daten von Websites, die 7 Tage lang nicht genutzt wurden. Für den Home-Bildschirm gilt das laut WebKit nicht, dort bleibt der Verlauf erhalten.</li>
+          <li>RESET auf dem Timer-Bildschirm löscht nur die angezeigten Zeiten, nicht den Verlauf.</li>
           <li>Löschen: „Verlauf löschen“ zweimal antippen.</li>
         </ul>
+      </div>
+    </details>
+
+    <details class="drill">
+      <summary>iPhone: Einrichten und Hinweise</summary>
+      <div class="body">
+        <h4>Auf den Home-Bildschirm legen</h4>
+        <ol>
+          <li>Seite in <b>Safari</b> öffnen (mit Internet).</li>
+          <li>Teilen-Symbol tippen → „Zum Home-Bildschirm“ → Hinzufügen.</li>
+          <li>Die App einmal vom Home-Bildschirm aus mit Internet öffnen. Dabei speichert sie sich für den Offline-Betrieb.</li>
+          <li>Danach startet sie auch im Flugmodus.</li>
+        </ol>
+        <h4>Gut zu wissen</h4>
+        <ul>
+          <li><b>Mikrofon:</b> Beim ersten Start fragt iOS nach der Erlaubnis. Ohne Erlaubnis „Tippen“ oder „Aus“ nutzen. In Apps vom Home-Bildschirm funktioniert das Mikrofon seit iOS 13.4.</li>
+          <li><b>Stummschalter:</b> Bis iOS 16 schaltet der Stummschalter die Signaltöne stumm. Ab iOS 17 spielt die App die Töne trotzdem. Im Zweifel den Stummschalter ausschalten und die Lautstärke prüfen.</li>
+          <li><b>Bildschirm an:</b> Vom Home-Bildschirm aus hält die App den Bildschirm erst ab iOS 18.4 wach. In Safari ab iOS 16.4.</li>
+          <li>Sperrst du das iPhone oder wechselst die App, endet der Durchgang.</li>
+        </ul>
+        <p class="srcline">Quellen: WebKit-Bugtracker (Bug 185448, 237322, 254545), WebKit-Blog „Full Third-Party Cookie Blocking and More“ (2020).</p>
       </div>
     </details>
 
@@ -371,9 +400,6 @@
   </section>
 </div>
 
-<script>
-try{ if('serviceWorker' in navigator){ window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); } }catch(e){}
-</script>
 <div id="rules">
   <div class="rbox">
     <h2>Die 4 Sicherheitsregeln</h2>
@@ -409,7 +435,7 @@ try{ if('serviceWorker' in navigator){ window.addEventListener('load', function(
   /* ---------- Zustand ---------- */
   var state = 'idle';   // idle | wait | run | done
   var t0 = 0, shots = [], timers = {}, scheduled = [], runPar = 0, ignoreWins = [];
-  var micTest = false, testCount = 0, testMax = 0, peakHold = 0, lvlShown = 0, lastDet = 0, raf = 0;
+  var cdown = false, micTest = false, testCount = 0, testMax = 0, peakHold = 0, lvlShown = 0, lastDet = 0, raf = 0;
   var ctx = null, stream = null, srcNode = null, proc = null, micOn = false, wl = null;
 
   function f(t, d){
@@ -420,8 +446,13 @@ try{ if('serviceWorker' in navigator){ window.addEventListener('load', function(
 
   /* ---------- Audio ---------- */
   function ensureCtx(){
+    setSession(S.detect === 'mic' || micTest ? 'play-and-record' : 'playback');
     if(!ctx){ var AC = window.AudioContext || window.webkitAudioContext; ctx = new AC(); }
     return ctx;
+  }
+  /* iOS 17+: Audio-Session setzen, damit der Ton auch bei Stummschalter spielt */
+  function setSession(t){
+    try{ if(navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t; }catch(e){}
   }
   function beepAt(when, freq, dur){
     var c = ensureCtx(), o = c.createOscillator(), g = c.createGain();
@@ -536,6 +567,8 @@ try{ if('serviceWorker' in navigator){ window.addEventListener('load', function(
   function delaySec(){
     switch(S.delay){
       case 'f3':   return 3;
+      case 'f5':   return 5;
+      case 'f10':  return 10;
       case 'r14':  return 1 + Math.random() * 3;
       case 'r26':  return 2 + Math.random() * 4;
       case 'r010': return Math.random() * 10;
@@ -548,7 +581,6 @@ try{ if('serviceWorker' in navigator){ window.addEventListener('load', function(
   function start(){
     if(state === 'wait' || state === 'run') return;
     if(micTest){ micTest = false; $('test').textContent = 'Test starten'; }
-    try{ if(navigator.audioSession){ navigator.audioSession.type = (S.detect === 'mic') ? 'play-and-record' : 'playback'; } }catch(e){}
     var c = ensureCtx();
     var p = (S.detect === 'mic') ? startMic() : Promise.resolve();
     Promise.resolve(c.resume ? c.resume() : 0).then(function(){ return p; }).then(go).catch(function(){
@@ -572,7 +604,9 @@ try{ if('serviceWorker' in navigator){ window.addEventListener('load', function(
     $('sum').innerHTML = '';
     $('clock').textContent = '–,––';
     renderList();
-    setState('wait'); setStatus('Achtung …');
+    cdown = /^f/.test(S.delay);
+    setState('wait'); setStatus(cdown ? 'Countdown bis zum Startton …' : 'Achtung …');
+    if(cdown){ $('clock').textContent = f(d); ensureTick(); }
     lock();
     timers.start = setTimeout(function(){
       setState('run'); setStatus(S.detect === 'off' ? 'Läuft' : 'Läuft – Schüsse werden erfasst');
@@ -634,13 +668,17 @@ try{ if('serviceWorker' in navigator){ window.addEventListener('load', function(
       if(runPar > 0 && t > runPar) t = runPar;
       $('clock').textContent = f(t);
     }
+    if(state === 'wait' && cdown){
+      var rem = (t0 - performance.now()) / 1000;
+      $('clock').textContent = f(rem > 0 ? rem : 0);
+    }
     if(micTest) drawLevel();
-    if(state === 'run' || micTest) raf = requestAnimationFrame(tick);
+    if(state === 'run' || (state === 'wait' && cdown) || micTest) raf = requestAnimationFrame(tick);
   }
   function ensureTick(){ if(!raf) raf = requestAnimationFrame(tick); }
 
   /* ---------- Verlauf ---------- */
-  var DELAYS = {inst:'Sofort', f3:'3 s', r14:'Zufall 1–4 s', r26:'Zufall 2–6 s', r010:'Zufall 0–10 s'};
+  var DELAYS = {inst:'Sofort', f3:'3 s', f5:'5 s', f10:'10 s', r14:'Zufall 1–4 s', r26:'Zufall 2–6 s', r010:'Zufall 0–10 s'};
   var DETS = {mic:'Mikrofon', tap:'Tippen', off:'Aus'};
   function renderHist(){
     var el = $('hlist');
@@ -846,6 +884,14 @@ try{ if('serviceWorker' in navigator){ window.addEventListener('load', function(
     tabs[i].addEventListener('click', function(){ showTab(this.getAttribute('data-tab')); });
   }
 
+  function resetAll(){
+    if(state === 'wait' || state === 'run') return;
+    shots = []; clearTimeout(timers.start); clearTimeout(timers.par);
+    $('sum').innerHTML = ''; $('clock').textContent = f(0);
+    setState('idle'); setStatus('Bereit'); renderList();
+  }
+  $('reset').addEventListener('click', resetAll);
+
   $('delay').addEventListener('change', function(){ S.delay = this.value; S.drill = ''; save('st_settings', S); renderMode(); });
   var pb = document.querySelectorAll('.par button');
   for(i = 0; i < pb.length; i++){
@@ -889,6 +935,7 @@ try{ if('serviceWorker' in navigator){ window.addEventListener('load', function(
     }
     var btn = this;
     ensureCtx();
+    setSession('play-and-record');
     Promise.resolve(ctx.resume ? ctx.resume() : 0).then(startMic).then(function(){
       micTest = true; testCount = 0; testMax = 0; btn.textContent = 'Test beenden'; ensureTick();
     }).catch(function(){ $('testinfo').textContent = micError(); });
@@ -922,6 +969,7 @@ try{ if('serviceWorker' in navigator){ window.addEventListener('load', function(
   $('vol').value = S.vol;   $('volv').textContent = S.vol;
   $('thr').style.left = Math.sqrt(thr()) * 100 + '%';
   renderDrills(); refreshUI(); renderList(); renderHist();
+  if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js').catch(function(){}); }catch(e){} }
 })();
 </script>
 </body>
