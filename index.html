@@ -63,6 +63,32 @@
   .row span:first-child{flex:0 0 40px;text-align:left;color:var(--mut)}
   .row.h{font-size:13px;color:var(--mut)}
   .empty{color:var(--mut);padding:14px 0;text-align:center;font-size:15px}
+  body[data-state=done] #clock{font-size:min(20vw,96px)}
+  #lsplit{text-align:center;font-size:38px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;margin:-2px 0 6px}
+  #lsplit small{display:block;font-size:13px;font-weight:400;color:var(--mut);margin-top:2px}
+  #lsplit:empty{display:none}
+  #clock.ok{color:var(--go)} #clock.miss{color:var(--stop)}
+  .row .bar{flex:0 0 26%;align-self:center;height:9px;margin-left:12px;background:var(--bg);border-radius:5px;overflow:hidden}
+  .row.h .bar{background:none}
+  .row .bar i{display:block;height:100%;background:var(--shot);border-radius:5px}
+  .row .bar i.fast{background:var(--go)} .row .bar i.slow{background:var(--stop)}
+  .row.del{background:rgba(217,72,59,.28);border-radius:6px}
+  .row.del span:nth-child(3){color:#ffb4ab;font-size:15px}
+  #hint{font-size:12px;color:var(--mut);text-align:center;margin:-6px 0 8px}
+  #hint:empty{display:none}
+  #sum div.pb{box-shadow:inset 0 0 0 2px var(--go)}
+  #sum div.pb span::after{content:" · Bestwert";color:var(--go)}
+  .tog{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .tog small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+  .tog input{width:24px;height:24px;flex:0 0 24px;accent-color:var(--go)}
+  .btab{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+  .btab td,.btab th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}
+  .btab th{color:var(--mut);font-weight:400;font-size:12px}
+  .btab td:first-child,.btab th:first-child{text-align:left}
+  .btab tr:last-child td{border-bottom:0}
+  #chart svg{display:block;width:100%;height:auto;margin-top:8px}
+  .leg{display:flex;gap:16px;font-size:13px;color:var(--mut);margin-top:6px}
+  .leg i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
   #btns{display:flex;gap:10px;padding-bottom:4px}
   #btns button{flex:1;height:72px;font-size:26px;font-weight:700;border:0;border-radius:10px;color:#fff}
   #go{background:var(--go)}
@@ -156,9 +182,11 @@
     </div>
     <div id="modeinfo"></div>
     <div id="clock">0,00</div>
+    <div id="lsplit"></div>
     <div id="status">Bereit</div>
     <div id="sum"></div>
     <div id="list" class="scroll"></div>
+    <div id="hint"></div>
     <div id="btns">
       <button id="shot">SCHUSS</button>
       <button id="reset">RESET</button>
@@ -235,6 +263,18 @@
       <div id="meter"><div id="lvl"></div><div id="thr"></div></div>
       <div id="testinfo"></div>
       <p>Grüner Balken = aktueller Pegel, roter Strich = Auslöseschwelle. Wird die Schwelle überschritten, zählt der Test einen Schuss.</p>
+    </div>
+    <div class="set">
+      <h3>Anzeige &amp; Auswertung</h3>
+      <label class="tog"><span>Letzten Split groß anzeigen<small>Unter der Hauptzeit, nach jedem Schuss</small></span><input type="checkbox" data-ui="split"></label>
+      <label class="tog"><span>Schüsse löschen<small>Nach dem Durchgang einen Schuss zweimal antippen, z. B. bei Echo</small></span><input type="checkbox" data-ui="del"></label>
+      <label class="tog"><span>Par-Bewertung in Farbe<small>Zeit grün = geschafft, rot = verpasst</small></span><input type="checkbox" data-ui="par"></label>
+      <label class="tog"><span>Splits als Balken<small>Grün = schnellster, Rot = langsamster Split</small></span><input type="checkbox" data-ui="bars"></label>
+      <label class="tog"><span>Bestwerte pro Drill<small>Markiert neue Bestwerte, Übersicht im Verlauf</small></span><input type="checkbox" data-ui="best"></label>
+      <label class="tog" style="border-bottom:0"><span>Entwicklung als Diagramm<small>Im Reiter Verlauf</small></span><input type="checkbox" data-ui="chart"></label>
+      <h3 style="margin-top:12px">Soll-Schüsse für die Par-Bewertung</h3>
+      <select id="need"><option value="0">beliebig (mind. 1)</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select>
+      <p>Die Par-Zeit gilt als geschafft, wenn vor dem Par-Ton mindestens so viele Schüsse erfasst wurden. Bei Schusserkennung „Aus“ und im Takt-Modus gibt es keine Bewertung.</p>
     </div>
   </section>
 
@@ -367,6 +407,21 @@
     </details>
 
     <details class="drill">
+      <summary>Auswertung: Split, Par-Bewertung, Bestwerte</summary>
+      <div class="body">
+        <p>Alle Funktionen lassen sich unter Optionen → „Anzeige &amp; Auswertung“ einzeln ein- und ausschalten.</p>
+        <ul>
+          <li><b>Großer Split:</b> Unter der Hauptzeit steht nach jedem Schuss der letzte Split, beim ersten Schuss die Zeit bis zum ersten Schuss.</li>
+          <li><b>Schüsse löschen:</b> Nach dem Durchgang einen Schuss antippen (er wird rot markiert) und nochmal antippen. Auswertung, Verlauf und Bestwerte werden neu berechnet.</li>
+          <li><b>Par-Bewertung:</b> Grün, wenn vor dem Par-Ton mindestens die eingestellte Zahl Soll-Schüsse erfasst wurde, sonst rot.</li>
+          <li><b>Split-Balken:</b> Länge im Verhältnis zum langsamsten Split des Durchgangs.</li>
+          <li><b>Bestwerte:</b> Schnellster 1. Schuss und bester Ø Split je Drill, berechnet aus dem Verlauf. Ohne gewählten Drill zählt der Durchgang unter „Freies Training“.</li>
+          <li><b>Diagramm:</b> 1. Schuss und Ø Split der letzten 30 Durchgänge des gewählten Drills.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="drill">
       <summary>iPhone: Einrichten und Hinweise</summary>
       <div class="body">
         <h4>Auf den Home-Bildschirm legen</h4>
@@ -402,6 +457,7 @@
 
   <!-- VERLAUF -->
   <section id="hist" class="tab scroll">
+    <div id="hstats"></div>
     <div id="hlist"></div>
     <button class="danger" id="hclear">Verlauf löschen</button>
   </section>
@@ -437,12 +493,14 @@
     S.gap = 100; S.v = 2; save('st_settings', S);
   }
   if(S.cad === undefined){ S.cad = 0; S.cadN = 5; S.drill = ''; }
+  if(!S.ui) S.ui = {split:1, del:1, par:1, bars:1, best:1, chart:1};
+  if(S.need === undefined) S.need = 0;
   var HIST = load('st_hist', []);
 
   /* ---------- Zustand ---------- */
   var state = 'idle';   // idle | wait | run | done
   var t0 = 0, shots = [], timers = {}, scheduled = [], runPar = 0, ignoreWins = [];
-  var cdown = false, micTest = false, testCount = 0, testMax = 0, peakHold = 0, lvlShown = 0, lastDet = 0, raf = 0;
+  var curRec = null, delPending = -1, delTimer = 0, chartDrill = null, cdown = false, micTest = false, testCount = 0, testMax = 0, peakHold = 0, lvlShown = 0, lastDet = 0, raf = 0;
   var ctx = null, stream = null, srcNode = null, proc = null, micOn = false, wl = null;
 
   function f(t, d){
@@ -545,12 +603,23 @@
   }
   function listHTML(sh){
     if(!sh.length) return '';
-    var h = '<div class="row h"><span>Nr.</span><span>Zeit (s)</span><span>Split (s)</span></div>', i;
+    var B = S.ui.bars && sh.length > 1, sp = [], mx = 0, mn = 1e9, i, d, c;
+    for(i = 1; i < sh.length; i++){ d = sh[i] - sh[i-1]; sp.push(d); if(d > mx) mx = d; if(d < mn) mn = d; }
+    var h = '<div class="row h"><span>Nr.</span><span>Zeit (s)</span><span>Split (s)</span>' + (B ? '<div class="bar"></div>' : '') + '</div>';
     for(i = 0; i < sh.length; i++){
-      h += '<div class="row"><span>' + (i+1) + '</span><span>' + f(sh[i]) + '</span><span>' +
-           (i ? f(sh[i] - sh[i-1]) : '–') + '</span></div>';
+      d = i ? sp[i-1] : null;
+      c = (sp.length > 1 && i) ? (d === mx ? 'slow' : (d === mn ? 'fast' : '')) : '';
+      h += '<div class="row" data-n="' + i + '"><span>' + (i+1) + '</span><span>' + f(sh[i]) + '</span><span>' +
+           (i ? f(d) : '–') + '</span>' +
+           (B ? '<div class="bar">' + (i ? '<i class="' + c + '" style="width:' + Math.max(4, Math.round(d / mx * 100)) + '%"></i>' : '') + '</div>' : '') +
+           '</div>';
     }
     return h;
+  }
+  function renderLast(){
+    var el = $('lsplit'), n = shots.length;
+    if(!S.ui.split || !n){ el.innerHTML = ''; return; }
+    el.innerHTML = n > 1 ? f(shots[n-1] - shots[n-2]) + '<small>letzter Split</small>' : f(shots[0]) + '<small>1. Schuss</small>';
   }
   function renderList(){
     var el = $('list');
@@ -559,14 +628,57 @@
         'Noch keine Schüsse.' : '') + '</div>';
     }else{
       el.innerHTML = listHTML(shots);
-      el.scrollTop = el.scrollHeight;
+      if(state === 'run') el.scrollTop = el.scrollHeight;
+      if(delPending >= 0){
+        var r = el.querySelector('.row[data-n="' + delPending + '"]');
+        if(r){ r.className += ' del'; r.children[2].textContent = 'löschen?'; }
+      }
     }
+    renderLast();
+    $('hint').textContent = (state === 'done' && S.ui.del && curRec && shots.length) ? 'Schuss zweimal antippen, um ihn zu löschen' : '';
   }
-  function sumHTML(m){
+  function sumHTML(m, pb){
     if(!m.n) return '';
-    function box(v, l){ return '<div><b>' + v + '</b><span>' + l + '</span></div>'; }
-    return box(m.n, 'Schüsse') + box(f(m.first), '1. Schuss') + box(f(m.raw), 'Rohzeit') +
-           box(f(m.avg), 'Ø Split') + box(f(m.fast), 'schnellster') + box(f(m.slow), 'langsamster');
+    pb = pb || {};
+    function box(v, l, b){ return '<div' + (b ? ' class="pb"' : '') + '><b>' + v + '</b><span>' + l + '</span></div>'; }
+    return box(m.n, 'Schüsse') + box(f(m.first), '1. Schuss', pb.first) + box(f(m.raw), 'Rohzeit') +
+           box(f(m.avg), 'Ø Split', pb.avg) + box(f(m.fast), 'schnellster') + box(f(m.slow), 'langsamster');
+  }
+  /* ---------- Bestwerte ---------- */
+  function dname(r){ return r.drill || 'Freies Training'; }
+  function bestFor(name, excl){
+    var b = {first:null, avg:null, n:0}, i, r, m;
+    for(i = 0; i < HIST.length; i++){
+      r = HIST[i]; if(r === excl || dname(r) !== name) continue;
+      m = summarize(r.shots); if(!m.n) continue; b.n++;
+      if(b.first === null || m.first < b.first) b.first = m.first;
+      if(m.avg !== null && (b.avg === null || m.avg < b.avg)) b.avg = m.avg;
+    }
+    return b;
+  }
+  function pbFlags(rec, m){
+    if(!S.ui.best || !rec || !m.n) return {};
+    var b = bestFor(dname(rec), rec);
+    if(!b.n) return {};
+    return { first: b.first === null || m.first < b.first, avg: m.avg !== null && (b.avg === null || m.avg < b.avg) };
+  }
+  /* ---------- Par-Bewertung ---------- */
+  function parEval(par, cad, det){
+    if(!S.ui.par || !(par > 0) || cad > 0 || det === 'off') return null;
+    var need = S.need || 1;
+    return {ok: shots.length >= need, n: shots.length, need: need};
+  }
+  function showResult(reason){
+    var m = summarize(shots), par = curRec ? curRec.par : runPar, cad = curRec ? curRec.cad : S.cad, det = curRec ? curRec.det : S.detect;
+    var pe = parEval(par, cad, det), pb = pbFlags(curRec, m), t;
+    $('sum').innerHTML = sumHTML(m, pb);
+    $('clock').className = pe ? (pe.ok ? 'ok' : 'miss') : '';
+    t = reason === 'par' ? (cad > 0 ? 'Takt beendet' : 'Par-Zeit abgelaufen') : 'Gestoppt';
+    if(pe) t = (pe.ok ? 'Par geschafft' : 'Par verpasst') + ' · ' + pe.n + (pe.n === 1 ? ' Schuss' : ' Schüsse') + (S.need ? ' (Soll ' + pe.need + ')' : '');
+    if(pb.first || pb.avg) t += ' · neuer Bestwert';
+    if(t.length > 44) t = t.replace(' · neuer Bestwert', '');
+    setStatus(t);
+    renderList();
   }
   function renderPar(){ $('parv').textContent = S.par > 0 ? f(S.par, 1) + ' s' : 'aus'; }
 
@@ -607,7 +719,7 @@
       }
     }
     if(runPar > 0) scheduled.push(beepAt(at + runPar, 1200, 0.4));
-    shots = []; lastDet = 0;
+    shots = []; lastDet = 0; curRec = null; delPending = -1; $('clock').className = '';
     $('sum').innerHTML = '';
     $('clock').textContent = '–,––';
     renderList();
@@ -644,16 +756,16 @@
       if(reason === 'par') el = runPar;
       $('clock').textContent = f(el);
       setState('done');
-      var m = summarize(shots);
-      $('sum').innerHTML = sumHTML(m);
-      setStatus(reason === 'par' ? (S.cad > 0 ? 'Takt beendet' : 'Par-Zeit abgelaufen') : 'Gestoppt');
-      renderList();
+      curRec = null;
       if(shots.length){
-        HIST.unshift({ts:Date.now(), delay:S.delay, par:(S.cad > 0 ? 0 : S.par), cad:S.cad, drill:S.drill, det:S.detect, shots:shots.slice()});
+        curRec = {ts:Date.now(), delay:S.delay, par:(S.cad > 0 ? 0 : S.par), cad:S.cad, drill:S.drill, det:S.detect, shots:shots.slice()};
+        HIST.unshift(curRec);
         if(HIST.length > 200) HIST.length = 200;
         save('st_hist', HIST);
-        renderHist();
       }
+      showResult(reason);
+      curRec && (curRec.reason = reason);
+      renderHist();
     }
     if(!micTest) stopMic();
     unlock();
@@ -687,7 +799,64 @@
   /* ---------- Verlauf ---------- */
   var DELAYS = {inst:'Sofort', f3:'3 s', f5:'5 s', f10:'10 s', r14:'Zufall 1–4 s', r26:'Zufall 2–6 s', r010:'Zufall 0–10 s'};
   var DETS = {mic:'Mikrofon', tap:'Tippen', off:'Aus'};
+  function renderStats(){
+    var el = $('hstats'), h = '', names = [], seen = {}, i, r, b;
+    for(i = 0; i < HIST.length; i++){ r = HIST[i]; if(!seen[dname(r)]){ seen[dname(r)] = 1; names.push(dname(r)); } }
+    if(!names.length || (!S.ui.best && !S.ui.chart)){ el.innerHTML = ''; return; }
+    if(S.ui.best){
+      h += '<div class="set"><h3>Bestwerte pro Drill</h3><table class="btab"><tr><th>Drill</th><th>1. Schuss</th><th>Ø Split</th><th>Anz.</th></tr>';
+      for(i = 0; i < names.length; i++){
+        b = bestFor(names[i], null);
+        h += '<tr><td>' + names[i] + '</td><td>' + f(b.first) + '</td><td>' + f(b.avg) + '</td><td>' + b.n + '</td></tr>';
+      }
+      h += '</table></div>';
+    }
+    if(S.ui.chart){
+      if(!chartDrill || !seen[chartDrill]) chartDrill = names[0];
+      h += '<div class="set"><h3>Entwicklung</h3><select id="cdrill">';
+      for(i = 0; i < names.length; i++) h += '<option' + (names[i] === chartDrill ? ' selected' : '') + '>' + names[i] + '</option>';
+      h += '</select><div id="chart">' + chartSVG(chartDrill) + '</div>' +
+           '<div class="leg"><span><i style="background:var(--clock)"></i>1. Schuss</span><span><i style="background:var(--shot)"></i>Ø Split</span></div></div>';
+    }
+    el.innerHTML = h;
+    var sel = $('cdrill');
+    if(sel) sel.addEventListener('change', function(){ chartDrill = this.value; $('chart').innerHTML = chartSVG(chartDrill); });
+  }
+  function chartSVG(name){
+    var pts = [], i, m, r;
+    for(i = HIST.length - 1; i >= 0; i--){
+      r = HIST[i]; if(dname(r) !== name) continue;
+      m = summarize(r.shots); if(m.n) pts.push([m.first, m.avg]);
+    }
+    pts = pts.slice(-30);
+    if(pts.length < 2) return '<p>Für ein Diagramm sind mindestens 2 Durchgänge nötig.</p>';
+    var W = 340, H = 170, L = 34, R = 8, T = 8, Bt = 20, mx = 0;
+    pts.forEach(function(p){ if(p[0] > mx) mx = p[0]; if(p[1] !== null && p[1] > mx) mx = p[1]; });
+    var st = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20].filter(function(x){ return mx / x <= 4; })[0] || 50;
+    mx = Math.max(st, Math.ceil(mx / st) * st);
+    function X(k){ return L + (W - L - R) * k / (pts.length - 1); }
+    function Y(v){ return T + (H - T - Bt) * (1 - v / mx); }
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Entwicklung ' + name + '">', g;
+    for(g = 0; g * st <= mx + 1e-9; g++){
+      var v = g * st, y = Y(v).toFixed(1);
+      s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" style="stroke:var(--line);stroke-width:1"/>' +
+           '<text x="' + (L - 5) + '" y="' + (+y + 4) + '" text-anchor="end" style="fill:var(--mut);font-size:11px">' + f(v, 1) + '</text>';
+    }
+    s += '<text x="' + L + '" y="' + (H - 4) + '" style="fill:var(--mut);font-size:11px">älter</text>' +
+         '<text x="' + (W - R) + '" y="' + (H - 4) + '" text-anchor="end" style="fill:var(--mut);font-size:11px">neuester</text>';
+    function line(k, col){
+      var d = '', dots = '', started = false;
+      pts.forEach(function(p, j){
+        if(p[k] === null){ started = false; return; }
+        d += (started ? ' L' : ' M') + X(j).toFixed(1) + ' ' + Y(p[k]).toFixed(1); started = true;
+        dots += '<circle cx="' + X(j).toFixed(1) + '" cy="' + Y(p[k]).toFixed(1) + '" r="3" style="fill:' + col + '"/>';
+      });
+      return '<path d="' + d + '" style="fill:none;stroke:' + col + ';stroke-width:2;stroke-linejoin:round"/>' + dots;
+    }
+    return s + line(0, 'var(--clock)') + line(1, 'var(--shot)') + '</svg>';
+  }
   function renderHist(){
+    renderStats();
     var el = $('hlist');
     if(!HIST.length){ el.innerHTML = '<div class="empty">Noch keine Einträge.</div>'; return; }
     var h = '', i, r, m;
@@ -893,11 +1062,48 @@
 
   function resetAll(){
     if(state === 'wait' || state === 'run') return;
-    shots = []; clearTimeout(timers.start); clearTimeout(timers.par);
-    $('sum').innerHTML = ''; $('clock').textContent = f(0);
+    shots = []; curRec = null; delPending = -1; clearTimeout(timers.start); clearTimeout(timers.par);
+    $('sum').innerHTML = ''; $('clock').textContent = f(0); $('clock').className = '';
     setState('idle'); setStatus('Bereit'); renderList();
   }
   $('reset').addEventListener('click', resetAll);
+
+  $('list').addEventListener('click', function(e){
+    if(state !== 'done' || !S.ui.del || !curRec) return;
+    var n = e.target;
+    while(n && n !== this && !(n.className && String(n.className).indexOf('row') > -1)) n = n.parentNode;
+    if(!n || n === this || n.className.indexOf(' h') > -1) return;
+    var i = parseInt(n.getAttribute('data-n'), 10);
+    clearTimeout(delTimer);
+    if(delPending !== i){
+      delPending = i; renderList();
+      delTimer = setTimeout(function(){ delPending = -1; renderList(); }, 4000);
+      return;
+    }
+    delPending = -1;
+    shots.splice(i, 1);
+    if(shots.length){ curRec.shots = shots.slice(); }
+    else { var k = HIST.indexOf(curRec); if(k > -1) HIST.splice(k, 1); }
+    save('st_hist', HIST);
+    var rs = curRec.reason;
+    if(!shots.length) curRec = null;
+    showResult(rs);
+    renderHist();
+  });
+  var togs = document.querySelectorAll('input[data-ui]');
+  for(i = 0; i < togs.length; i++){
+    togs[i].checked = !!S.ui[togs[i].getAttribute('data-ui')];
+    togs[i].addEventListener('change', function(){
+      S.ui[this.getAttribute('data-ui')] = this.checked ? 1 : 0; save('st_settings', S);
+      if(state === 'done') showResult(curRec ? curRec.reason : 'stop'); else renderList();
+      renderHist();
+    });
+  }
+  $('need').value = String(S.need);
+  $('need').addEventListener('change', function(){
+    S.need = parseInt(this.value, 10); save('st_settings', S);
+    if(state === 'done') showResult(curRec ? curRec.reason : 'stop');
+  });
 
   $('delay').addEventListener('change', function(){ S.delay = this.value; S.drill = ''; save('st_settings', S); renderMode(); });
   var pb = document.querySelectorAll('.par button');
