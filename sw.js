@@ -1,4 +1,4 @@
-var C = 'schiesstimer-v8';
+var C = 'schiesstimer-v9';
 self.addEventListener('install', function(e){
   self.skipWaiting();
   e.waitUntil(caches.open(C).then(function(c){ return c.addAll(['./', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png']); }).catch(function(){}));

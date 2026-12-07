@@ -170,6 +170,7 @@
   .rlist i{display:block;color:var(--mut);font-size:13px;margin-top:3px}
   .rnote{color:var(--mut);font-size:14px;text-align:center;margin:6px 0 14px;line-height:1.4}
   #rulesok{width:100%;padding:16px;font-size:18px;font-weight:700;background:var(--go);color:#fff;border:0;border-radius:10px}
+  .ver{text-align:center;color:var(--mut);font-size:13px;margin:12px 0 4px}
   .srcline{color:var(--mut);font-size:13px;margin:10px 0 0}
   .drill p{margin:0 0 8px}
   /* Verlauf */
@@ -350,10 +351,22 @@
       <select id="need"><option value="0">beliebig (mind. 1)</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select>
       <p>Die Par-Zeit gilt als geschafft, wenn vor dem Par-Ton mindestens so viele Schüsse erfasst wurden. Bei Schusserkennung „Aus“ und im Takt-Modus gibt es keine Bewertung.</p>
     </div>
+    <div class="ver"></div>
   </section>
 
   <!-- HILFE -->
   <section id="help" class="tab scroll">
+    <details class="drill">
+      <summary><span class="ver" style="font-size:17px;color:var(--fg)"></span></summary>
+      <div class="body">
+        <h4>Was ist neu?</h4>
+        <ul>
+          <li><b>Version 9:</b> Versionsanzeige beim Start, in Optionen und in der Hilfe.</li>
+          <li><b>Version 8:</b> Serien-Automatik, genauere Zeitmessung, automatische Kalibrierung.</li>
+          <li><b>Version 7:</b> Lauterer Signalton, Tonhöhe, Lautsprecher-Modus, Par-Ton repariert.</li>
+        </ul>
+      </div>
+    </details>
     <details class="drill">
       <summary>So läuft ein Durchgang</summary>
       <div class="body">
@@ -558,12 +571,14 @@
     <ol class="rlist" id="rulelist"></ol>
     <div class="rnote">Dry Fire: Waffe sichtbar und fühlbar prüfen, entladen und alle scharfe Munition aus dem Raum bringen.</div>
     <button id="rulesok">Gelesen und verstanden</button>
+    <div class="ver"></div>
   </div>
 </div>
 
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
+  var VERSION = '9', VDATE = '07.12.2026';   // bei jeder Änderung erhöhen, ebenso den Cache-Namen in sw.js
   var BEEP_LEN = 0.2;      // s, Startton
   var IGNORE_MS = 300;     // Erkennung nach Startton kurz ausblenden (Eigen-Echo)
   var PAR_LEN = 0.4;       // s, Par-Ton
@@ -1565,6 +1580,7 @@
   });
 
   /* ---------- Start ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll('.ver'), function(e){ e.textContent = 'Version ' + VERSION + ' · ' + VDATE; });
   $('delay').value = S.delay;
   $('detect').value = S.detect;
   document.body.setAttribute('data-detect', S.detect);
