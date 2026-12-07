@@ -49,6 +49,7 @@
   .par button{width:46px;height:46px;font-size:15px;background:var(--panel);color:var(--fg);
     border:1px solid var(--line);border-radius:8px}
   .par output{min-width:74px;text-align:center;font-size:20px;font-weight:700}
+  .parwrap > span{white-space:nowrap}
   .parwrap{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
   #clock{font-size:min(26vw,128px);line-height:1.05;font-weight:700;text-align:center;color:var(--clock);
     font-variant-numeric:tabular-nums;margin:8px 0 0}
@@ -180,6 +181,109 @@
   .h-item .d{display:none;margin-top:6px}
   .h-item.open .d{display:block}
   .danger{background:none;color:var(--stop);border:1px solid var(--stop);border-radius:8px;padding:12px;font-size:15px;width:100%;margin-top:6px}
+
+  /* ---------- Gestaltung Version 10 ---------- */
+  :root{--bg:#111b24;--panel:#1b2a37;--line:#2f4354;--mut:#9fb1bf;--go:#2bb898;--stop:#e0564a;--num:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif}
+  button,select{font-family:inherit}
+  button:active{opacity:.75}
+  button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--clock);outline-offset:2px}
+  .set,.drill,.h-item{border-radius:16px;padding:16px}
+  .drill{padding:0}
+  .set h3{font-size:17px}
+  select{appearance:none;-webkit-appearance:none;border-radius:12px;padding:12px 38px 12px 14px;min-height:46px;
+    background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%239fb1bf' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5'/%3E%3C/svg%3E") no-repeat right 14px center}
+  .big{border-radius:12px;min-height:46px;font-weight:600}
+  .apply{border-radius:12px}
+  .apply,#rulesok,#go{background:var(--go);color:#05211a}
+  #go.stop{background:var(--stop)}
+  #btns #go:not(.stop){color:#05211a}
+  #rulesok{border-radius:16px}
+  .rlist li{border-radius:16px}
+  .danger{border-radius:12px}
+  /* Regler und Schalter */
+  input[type=range]{appearance:none;-webkit-appearance:none;height:34px;background:none;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:var(--fg);border:0;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+  .tog input{appearance:none;-webkit-appearance:none;position:relative;width:52px;height:32px;flex:0 0 52px;margin:0;border-radius:16px;background:var(--line);transition:background .15s}
+  .tog input::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}
+  .tog input:checked{background:var(--go)}
+  .tog input:checked::after{transform:translateX(20px)}
+  .tog,.tog small{line-height:1.35}
+  .tog small{font-size:13px}
+  /* Aufklappen */
+  .drill summary{list-style:none;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:16px 42px 16px 16px;position:relative;font-size:17px;font-weight:600}
+  .drill summary::-webkit-details-marker,.more summary::-webkit-details-marker{display:none}
+  .drill summary::after{content:"";position:absolute;right:19px;top:50%;width:8px;height:8px;margin-top:-7px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg)}
+  .drill[open] summary::after{margin-top:-2px;transform:rotate(225deg)}
+  .drill .body{padding:0 16px 16px}
+  .drill summary .ver{margin:0}
+  .tag{margin:0}
+  .more summary{list-style:none;color:var(--mut);font-size:14px;padding:12px 0 2px;text-decoration:underline;text-underline-offset:3px}
+  .more p{margin-top:6px}
+  .set p{font-size:14px}
+  .grp{margin:14px 4px 10px;font-size:20px;font-weight:700}
+  .grp:first-child{margin-top:2px}
+  /* Timer */
+  #timer{overflow-y:auto;padding-bottom:0}
+  #btns{position:sticky;bottom:0;background:var(--bg);padding:8px 0 14px;z-index:2}
+  #rules{align-items:flex-start!important}
+  .rbox{margin:auto}
+  #timer > *{flex-shrink:0}
+  #timer > #list{flex-shrink:1}
+  #quick{display:block;background:var(--panel);border-radius:16px;padding:4px 14px}
+  #quick > *{padding:8px 0}
+  #quick > * + *{border-top:1px solid var(--line)}
+  label.f,.parwrap{flex-direction:row;align-items:center;justify-content:space-between;gap:10px;font-size:15px;color:var(--fg)}
+  #quick select{min-width:164px}
+  .par{gap:5px}
+  .par button,.stp button{width:44px;height:44px;border-radius:12px;background:var(--bg);color:var(--fg);border:1px solid var(--line);font-size:15px;font-weight:600;padding:0}
+  .par output{min-width:62px;font:700 18px var(--num);color:var(--fg)}
+  #cust[hidden],body[data-state=done] #cust{display:none!important}
+  #cust{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+  #cust small{grid-column:1/-1;color:var(--mut);font-size:13px;text-align:center}
+  .stp{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--mut)}
+  .stp button{width:40px;font-size:22px}
+  .stp output{font:700 17px var(--num);color:var(--fg);min-width:38px;text-align:center}
+  #modeinfo:empty{display:none}
+  #dial{--d:min(76vw,38vh,330px);position:relative;width:var(--d);height:var(--d);margin:14px auto 10px}
+  #dial svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+  #dial circle{fill:none}
+  #dial .tr{stroke:var(--panel);stroke-width:6}
+  #dial .tk{stroke:var(--line);stroke-width:5;stroke-dasharray:.6 3.4;stroke-dashoffset:.3}
+  #ring{stroke:var(--clock);stroke-width:6;stroke-dasharray:0 100}
+  #dialin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  #clock,body[data-state=done] #clock{font-family:var(--num);font-size:calc(var(--d)*.27);line-height:1;margin:0}
+  #lsplit{font-family:var(--num);font-size:calc(var(--d)*.125);margin:calc(var(--d)*.03) 0 0}
+  #lsplit small{font-family:-apple-system,system-ui,sans-serif}
+  body[data-state=done] #dial,body[data-state=pause] #dial{--d:min(76vw,40vh,330px);width:auto;height:auto;margin:16px 0 12px}
+  body[data-state=done] #dial svg,body[data-state=pause] #dial svg{display:none}
+  body[data-state=done] #dialin,body[data-state=pause] #dialin{position:static}
+  body[data-state=run][data-detect=off] #list,body[data-state=wait] #list,body[data-state=idle] #list,#list.none{visibility:hidden}
+  body[data-state=wait] #dial .tr{animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{stroke:var(--line)}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  #list{border-radius:16px;padding:4px 14px}
+  #sum div,#ssum div{border-radius:12px;padding:9px 4px}
+  #sum b,#ssum b{font-family:var(--num);font-size:21px}
+  #sum span,#ssum span{font-size:13px}
+  #shotsbtn{border-radius:16px;font-size:17px;font-weight:600;border:0}
+  #btns button{border-radius:18px;font-size:24px;letter-spacing:.3px;padding:0 6px}
+  #reset{flex:0 0 30%!important;background:var(--panel)!important;color:var(--fg)!important;font-size:18px!important;font-weight:600!important}
+  #sclose{font-size:17px;font-weight:600}
+  .xdel{border-radius:12px}
+  @media (max-height:720px){
+    #dial{--d:min(60vw,30vh)}
+    #quick > *{padding:5px 0}
+    #btns button{height:60px}
+    .par button{width:40px}
+    .par output{min-width:54px}
+    body[data-state=done] #dial,body[data-state=pause] #dial{--d:min(60vw,30vh);margin:8px 0}
+    body[data-state=done] #lsplit,body[data-state=pause] #lsplit{display:none}
+    #sum{gap:6px}
+    #sum div{padding:4px}
+    #shotsbtn{padding:10px 14px;margin-bottom:4px}
+    #shotsbtn small{display:none}
+  }
 </style>
 </head>
 <body data-state="idle" data-detect="mic">
@@ -205,9 +309,15 @@
           <option value="r14">Zufall 1–4 s</option>
           <option value="r26">Zufall 2–6 s</option>
           <option value="r010">Zufall 0–10 s</option>
+          <option value="cust">Eigene …</option>
         </select>
       </label>
-      <div class="parwrap">Par-Zeit
+      <div id="cust" hidden>
+        <div class="stp"><span>von</span><button data-c="A" data-s="-0.5" aria-label="Von verringern">−</button><output id="dA"></output><button data-c="A" data-s="0.5" aria-label="Von erhöhen">+</button></div>
+        <div class="stp"><span>bis</span><button data-c="B" data-s="-0.5" aria-label="Bis verringern">−</button><output id="dB"></output><button data-c="B" data-s="0.5" aria-label="Bis erhöhen">+</button></div>
+        <small id="cinfo"></small>
+      </div>
+      <div class="parwrap"><span>Par-Zeit</span>
         <div class="par">
           <button data-p="-1">−1</button>
           <button data-p="-0.1">−0,1</button>
@@ -218,8 +328,10 @@
       </div>
     </div>
     <div id="modeinfo"></div>
-    <div id="clock">0,00</div>
-    <div id="lsplit"></div>
+    <div id="dial">
+      <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="tk" cx="100" cy="100" r="88" pathLength="240"/><circle class="tr" cx="100" cy="100" r="96"/><circle id="ring" cx="100" cy="100" r="96" pathLength="100"/></svg>
+      <div id="dialin"><div id="clock">0,00</div><div id="lsplit"></div></div>
+    </div>
     <div id="status">Bereit</div>
     <div id="sum"></div>
     <div id="list" class="scroll"></div>
@@ -269,56 +381,13 @@
 
   <!-- EINSTELLUNGEN -->
   <section id="set" class="tab scroll">
+    <h2 class="grp">Training</h2>
     <div class="set">
       <h3>Serien-Automatik</h3>
       <select id="ser"><option value="0">Aus</option><option value="3">3 Durchgänge</option><option value="5">5 Durchgänge</option><option value="10">10 Durchgänge</option><option value="15">15 Durchgänge</option><option value="20">20 Durchgänge</option><option value="30">30 Durchgänge</option></select>
       <h3 style="margin-top:12px">Pause dazwischen: <span id="pausev"></span> s</h3>
       <input type="range" id="pause" min="2" max="60" step="1">
       <p>Einmal START tippen, danach läuft die Serie ohne Tippen. Nach der Pause folgt die eingestellte Startverzögerung. Ohne Par-Zeit endet ein Durchgang 5 s nach dem letzten Schuss, bei erreichten Soll-Schüssen nach 1 s. Bei Schusserkennung „Aus“ ist eine Par-Zeit oder ein Takt nötig.</p>
-    </div>
-    <div class="set">
-      <h3>Schusserkennung</h3>
-      <select id="detect">
-        <option value="mic">Mikrofon (Knall / Klick)</option>
-        <option value="tap">Tippen (Schuss-Taste)</option>
-        <option value="off">Aus (nur Start- und Par-Signal)</option>
-      </select>
-      <p>Für Dry Fire ohne Knall: „Aus" nutzt nur Zufallsstart und Par-Signal. „Mikrofon" erkennt nur dann Schüsse, wenn das Geräusch laut genug ist – siehe Mikrofon-Test.</p>
-    </div>
-    <div class="set">
-      <h3>Automatische Kalibrierung</h3>
-      <button class="big" id="cal">Kalibrierung starten</button>
-      <div id="calbox" aria-live="polite"></div>
-      <button class="apply" id="calok" hidden>Übernehmen</button>
-      <p>Dauert rund 40 s. Zuerst 3 s still sein. Dann 5-mal: nach dem <b>hohen</b> Ton einen Schuss abgeben, nach dem <b>tiefen</b> Ton repetieren oder absetzen. Scharf nur auf dem Schießstand. Im Dry Fire nur mit geprüfter, entladener Waffe. Neu kalibrieren, wenn du Waffe, Ort, Handyposition oder den Lautsprecher-Modus wechselst.</p>
-    </div>
-    <div class="set">
-      <h3>Empfindlichkeit: <span id="sensv"></span> von 20</h3>
-      <input type="range" id="sens" min="1" max="20" step="1">
-      <p>Höher = reagiert auch auf leisere Geräusche (z. B. Abzugsklick). Niedriger = nur laute Schüsse. Tipp: Im Mikrofon-Test einen Schuss abgeben und den „höchsten Pegel“ ablesen, die Schwelle sollte deutlich darunter, aber über dem Umgebungsgeräusch liegen.</p>
-    </div>
-    <div class="set">
-      <h3>Sperrzeit: <span id="gapv"></span> ms</h3>
-      <input type="range" id="gap" min="50" max="500" step="10">
-      <p>Mindestabstand zwischen zwei erkannten Schüssen. Doppelt erkannte Schüsse (z. B. durch Echo) → erhöhen. Schnelle Schussfolgen werden nicht erkannt → verringern.
-    </div>
-    <div class="set">
-      <h3>Lautstärke Signalton: <span id="volv"></span> %</h3>
-      <input type="range" id="vol" min="10" max="100" step="5">
-      <h3 style="margin-top:12px">Tonhöhe</h3>
-      <select id="pitch">
-        <option value="hi">Hoch (2,8 kHz)</option>
-        <option value="lo">Tief (1,8 kHz, wie bisher)</option>
-      </select>
-      <label class="tog" style="border-bottom:0"><span>Lautsprecher-Modus<small>Nur bei Schusserkennung „Mikrofon“: Ton über den lauten Lautsprecher statt über die Hörmuschel</small></span><input type="checkbox" id="spk"></label>
-      <button class="big" id="vtest">Startton testen</button>
-      <div id="vinfo" style="margin-top:8px;font-size:15px"></div>
-      <p>Das iPhone kann den Ton bei offenem Mikrofon leise über die Hörmuschel ausgeben. Der Lautsprecher-Modus schaltet dafür die Echo-Unterdrückung von iOS ein. Das kann die Schusserkennung verändern: danach Mikrofon-Test machen. Unter iOS 27.0 und 27.0.1 kann der Ton dabei knistern. iPhone beim Testen nicht ans Ohr halten.</p>
-    </div>
-    <div class="set">
-      <h3>Zeitmessung</h3>
-      <div id="latinfo" style="font-size:15px"></div>
-      <p>Das Mikrofon hört den Startton mit. Daraus misst die App bei jedem Durchgang die Verzögerung von Lautsprecher und Mikrofon und zieht sie ab. Klappt das nicht, nimmt sie den letzten Messwert. Nur bei Schusserkennung „Mikrofon“.</p>
     </div>
     <div class="set">
       <h3>Takt-Signal (Cadence)</h3>
@@ -332,6 +401,48 @@
       <input type="range" id="cadn" min="2" max="20" step="1">
       <p>Nach dem Startton folgt im gewählten Abstand je ein Takt-Ton, pro Ton ein Schuss. Der Durchgang endet nach Anzahl × Takt; eine Par-Zeit wird dann ignoriert. Bei Mikrofon-Erkennung können die Takt-Töne selbst als Schuss zählen: Lautstärke senken, Empfindlichkeit anpassen oder „Tippen“ nutzen.</p>
     </div>
+    <h2 class="grp">Signalton</h2>
+    <div class="set">
+      <h3>Lautstärke Signalton: <span id="volv"></span> %</h3>
+      <input type="range" id="vol" min="10" max="100" step="5">
+      <h3 style="margin-top:12px">Tonhöhe</h3>
+      <select id="pitch">
+        <option value="hi">Hoch (2,8 kHz)</option>
+        <option value="lo">Tief (1,8 kHz, wie bisher)</option>
+      </select>
+      <label class="tog" style="border-bottom:0"><span>Lautsprecher-Modus<small>Nur bei Schusserkennung „Mikrofon“: Ton über den lauten Lautsprecher statt über die Hörmuschel</small></span><input type="checkbox" id="spk"></label>
+      <button class="big" id="vtest">Startton testen</button>
+      <div id="vinfo" style="margin-top:8px;font-size:15px"></div>
+      <p>Das iPhone kann den Ton bei offenem Mikrofon leise über die Hörmuschel ausgeben. Der Lautsprecher-Modus schaltet dafür die Echo-Unterdrückung von iOS ein. Das kann die Schusserkennung verändern: danach Mikrofon-Test machen. Unter iOS 27.0 und 27.0.1 kann der Ton dabei knistern.</p>
+      <p class="keep">iPhone beim Testen nicht ans Ohr halten.</p>
+    </div>
+    <h2 class="grp">Schusserkennung</h2>
+    <div class="set">
+      <h3>Modus</h3>
+      <select id="detect">
+        <option value="mic">Mikrofon (Knall / Klick)</option>
+        <option value="tap">Tippen (Schuss-Taste)</option>
+        <option value="off">Aus (nur Start- und Par-Signal)</option>
+      </select>
+      <p>Für Dry Fire ohne Knall: „Aus" nutzt nur Zufallsstart und Par-Signal. „Mikrofon" erkennt nur dann Schüsse, wenn das Geräusch laut genug ist – siehe Mikrofon-Test.</p>
+    </div>
+    <div class="set">
+      <h3>Automatische Kalibrierung</h3>
+      <button class="big" id="cal">Kalibrierung starten</button>
+      <div id="calbox" aria-live="polite"></div>
+      <button class="apply" id="calok" hidden>Übernehmen</button>
+      <p class="keep">Dauert rund 40 s. Zuerst 3 s still sein. Dann 5-mal: nach dem <b>hohen</b> Ton einen Schuss abgeben, nach dem <b>tiefen</b> Ton repetieren oder absetzen. Scharf nur auf dem Schießstand. Im Dry Fire nur mit geprüfter, entladener Waffe. Neu kalibrieren, wenn du Waffe, Ort, Handyposition oder den Lautsprecher-Modus wechselst.</p>
+    </div>
+    <div class="set">
+      <h3>Empfindlichkeit: <span id="sensv"></span> von 20</h3>
+      <input type="range" id="sens" min="1" max="20" step="1">
+      <p>Höher = reagiert auch auf leisere Geräusche (z. B. Abzugsklick). Niedriger = nur laute Schüsse. Tipp: Im Mikrofon-Test einen Schuss abgeben und den „höchsten Pegel“ ablesen, die Schwelle sollte deutlich darunter, aber über dem Umgebungsgeräusch liegen.</p>
+    </div>
+    <div class="set">
+      <h3>Sperrzeit: <span id="gapv"></span> ms</h3>
+      <input type="range" id="gap" min="50" max="500" step="10">
+      <p>Mindestabstand zwischen zwei erkannten Schüssen. Doppelt erkannte Schüsse (z. B. durch Echo) → erhöhen. Schnelle Schussfolgen werden nicht erkannt → verringern.
+    </div>
     <div class="set">
       <h3>Mikrofon-Test</h3>
       <button class="big" id="test">Test starten</button>
@@ -339,6 +450,12 @@
       <div id="testinfo"></div>
       <p>Grüner Balken = aktueller Pegel, roter Strich = Auslöseschwelle. Wird die Schwelle überschritten, zählt der Test einen Schuss.</p>
     </div>
+    <div class="set">
+      <h3>Zeitmessung</h3>
+      <div id="latinfo" style="font-size:15px"></div>
+      <p>Das Mikrofon hört den Startton mit. Daraus misst die App bei jedem Durchgang die Verzögerung von Lautsprecher und Mikrofon und zieht sie ab. Klappt das nicht, nimmt sie den letzten Messwert. Nur bei Schusserkennung „Mikrofon“.</p>
+    </div>
+    <h2 class="grp">Auswertung</h2>
     <div class="set">
       <h3>Anzeige &amp; Auswertung</h3>
       <label class="tog"><span>Letzten Split groß anzeigen<small>Unter der Hauptzeit, nach jedem Schuss</small></span><input type="checkbox" data-ui="split"></label>
@@ -361,6 +478,7 @@
       <div class="body">
         <h4>Was ist neu?</h4>
         <ul>
+          <li><b>Version 10:</b> Eigene Startverzögerung (fest oder Zufallsbereich), neue Gestaltung mit Zeitring.</li>
           <li><b>Version 9:</b> Versionsanzeige beim Start, in Optionen und in der Hilfe.</li>
           <li><b>Version 8:</b> Serien-Automatik, genauere Zeitmessung, automatische Kalibrierung.</li>
           <li><b>Version 7:</b> Lauterer Signalton, Tonhöhe, Lautsprecher-Modus, Par-Ton repariert.</li>
@@ -428,6 +546,7 @@
           <li><b>3 / 5 / 10 s fest:</b> Der Startton kommt nach genau dieser Zeit. Die Uhr zählt die Wartezeit sichtbar herunter.</li>
           <li><b>Zufall (1–4 s, 2–6 s, 0–10 s):</b> Der Startton kommt nach einer zufälligen Zeit innerhalb des Bereichs. Du kannst den Zeitpunkt nicht vorhersehen.</li>
         </ul>
+        <p><b>Eigene …:</b> Mit den Tasten „von“ und „bis“ selbst einstellen, 0 bis 60 s in Schritten von 0,5 s. Beide Werte gleich = feste Zeit mit Countdown. Verschieden = Zufall in diesem Bereich. Taste gedrückt halten zählt schneller.</p>
         <p>Auch bei echten Shot-Timern ist ein sofortiger oder ein verzögerter Start üblich, entweder nach einer festen Anzahl Sekunden oder innerhalb eines Zeitbereichs. Mit ABBRECHEN kannst du während der Wartezeit jederzeit stoppen.</p>
         <p class="srcline">Quelle: Wikipedia („Shot timer“).</p>
       </div>
@@ -578,7 +697,7 @@
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
-  var VERSION = '9', VDATE = '07.12.2026';   // bei jeder Änderung erhöhen, ebenso den Cache-Namen in sw.js
+  var VERSION = '10', VDATE = '07.12.2026';   // bei jeder Änderung erhöhen, ebenso den Cache-Namen in sw.js
   var BEEP_LEN = 0.2;      // s, Startton
   var IGNORE_MS = 300;     // Erkennung nach Startton kurz ausblenden (Eigen-Echo)
   var PAR_LEN = 0.4;       // s, Par-Ton
@@ -602,6 +721,7 @@
   if(S.pitch === undefined){ S.pitch = 'hi'; S.spk = 0; S.vol = 100; save('st_settings', S); }
   if(S.ser === undefined){ S.ser = 0; S.pause = 8; }
   if(!S.lat) S.lat = {};
+  if(S.dA === undefined){ S.dA = 2; S.dB = 5; }
   var HIST = load('st_hist', []);
 
   /* ---------- Zustand ---------- */
@@ -610,7 +730,7 @@
   var curRec = null, delPending = -1, delTimer = 0, chartDrill = null, cdown = false, micTest = false, testCount = 0, testMax = 0, peakHold = 0, lvlShown = 0, lastDet = 0, raf = 0;
   var ctx = null, stream = null, srcNode = null, proc = null, micOn = false, wl = null;
 
-  var base = 0, curLat = 0, wk = null, wkReady = null, cal = null, serI = 0, serOk = 0, serPe = 0, serFirst = [], pauseEnd = 0;
+  var waitLen = 1, base = 0, curLat = 0, wk = null, wkReady = null, cal = null, serI = 0, serOk = 0, serPe = 0, serFirst = [], pauseEnd = 0;
   function busy(){ return state === 'wait' || state === 'run' || state === 'pause'; }
 
   function f(t, d){
@@ -782,8 +902,16 @@
   function unlock(){ try{ if(wl){ wl.release(); wl = null; } }catch(e){} }
 
   /* ---------- Anzeige ---------- */
+  function ring(p){ $('ring').style.strokeDasharray = Math.max(0, Math.min(100, p * 100)) + ' 100'; }
+  function dsec(v){ return String(v).replace('.', ','); }
+  function custText(){ return S.dA === S.dB ? (S.dA ? dsec(S.dA) + ' s' : 'Sofort') : 'Zufall ' + dsec(S.dA) + '–' + dsec(S.dB) + ' s'; }
+  function renderCust(){
+    $('cust').hidden = S.delay !== 'cust';
+    $('dA').textContent = f(S.dA, 1); $('dB').textContent = f(S.dB, 1);
+    $('cinfo').textContent = S.dA === S.dB ? (S.dA ? 'Fest: ' + dsec(S.dA) + ' s mit Countdown' : 'Startton sofort') : custText();
+  }
   function setState(s){
-    state = s;
+    state = s; ring(0);
     document.body.setAttribute('data-state', s);
     var b = $('go');
     if(s === 'wait'){ b.textContent = 'ABBRECHEN'; b.className = 'stop'; }
@@ -837,6 +965,7 @@
       el.innerHTML = listHTML(shots, false);
       if(state === 'run') el.scrollTop = el.scrollHeight;
     }
+    el.classList.toggle('none', !shots.length);
     renderLast();
     var b = $('shotsbtn'), n = shots.length;
     b.className = n ? 'has' : '';
@@ -916,6 +1045,7 @@
       case 'r14':  return 1 + Math.random() * 3;
       case 'r26':  return 2 + Math.random() * 4;
       case 'r010': return Math.random() * 10;
+      case 'cust': return S.dA + Math.random() * (S.dB - S.dA);
       default:     return 0;
     }
   }
@@ -969,7 +1099,7 @@
     $('sum').innerHTML = '';
     $('clock').textContent = '–,––';
     renderList();
-    cdown = /^f/.test(S.delay);
+    cdown = /^f/.test(S.delay) || (S.delay === 'cust' && S.dA === S.dB && S.dA > 0); waitLen = d;
     setState('wait'); setStatus((S.ser ? 'Durchgang ' + (serI + 1) + ' von ' + S.ser + ' · ' : '') + (cdown ? 'Countdown' + (S.ser ? '' : ' bis zum Startton …') : 'Achtung …'));
     if(cdown){ $('clock').textContent = f(d); ensureTick(); }
     lock();
@@ -1040,7 +1170,7 @@
       setState('done');
       curRec = null;
       if(shots.length){
-        curRec = {ts:Date.now(), delay:S.delay, par:(S.cad > 0 ? 0 : S.par), cad:S.cad, drill:S.drill, det:S.detect, shots:shots.slice()};
+        curRec = {ts:Date.now(), delay:S.delay, dl:S.delay === 'cust' ? custText() : '', par:(S.cad > 0 ? 0 : S.par), cad:S.cad, drill:S.drill, det:S.detect, shots:shots.slice()};
         HIST.unshift(curRec);
         if(HIST.length > 200) HIST.length = 200;
         save('st_hist', HIST);
@@ -1073,10 +1203,12 @@
       var t = (performance.now() - t0) / 1000;
       if(runPar > 0 && t > runPar) t = runPar;
       $('clock').textContent = f(t);
+      ring(runPar > 0 ? 1 - t / runPar : 1);
     }
     if(state === 'wait' && cdown){
       var rem = (t0 - performance.now()) / 1000;
       $('clock').textContent = f(rem > 0 ? rem : 0);
+      ring(rem / waitLen);
     }
     if(micTest) drawLevel();
     if(state === 'run' || (state === 'wait' && cdown) || micTest) raf = requestAnimationFrame(tick);
@@ -1150,7 +1282,7 @@
     for(i = 0; i < HIST.length; i++){
       r = HIST[i]; m = summarize(r.shots);
       h += '<div class="h-item" data-i="' + i + '">' +
-        '<div class="t">' + new Date(r.ts).toLocaleString('de-DE') + ' · Start: ' + (DELAYS[r.delay] || '') +
+        '<div class="t">' + new Date(r.ts).toLocaleString('de-DE') + ' · Start: ' + (r.dl || DELAYS[r.delay] || '') +
         (r.par > 0 ? ' · Par ' + f(r.par, 1) + ' s' : '') + (r.cad > 0 ? ' · Takt ' + f(r.cad, 1) + ' s' : '') + ' · ' + (DETS[r.det] || '') + (r.drill ? ' · ' + r.drill : '') + '</div>' +
         '<div class="s">' + m.n + ' Schüsse · 1. Schuss ' + f(m.first) + ' · Rohzeit ' + f(m.raw) +
         (m.avg !== null ? ' · Ø Split ' + f(m.avg) : '') + '</div>' +
@@ -1312,7 +1444,7 @@
     $('modeinfo').textContent = p.join(' · ');
   }
   function refreshUI(){
-    $('delay').value = S.delay; renderPar();
+    $('delay').value = S.delay; renderCust(); renderPar();
     $('cad').value = String(S.cad);
     $('cadn').value = S.cadN; $('cadnv').textContent = S.cadN;
     renderMode();
@@ -1399,7 +1531,28 @@
     if(state === 'done') showResult(curRec ? curRec.reason : 'stop');
   });
 
-  $('delay').addEventListener('change', function(){ S.delay = this.value; S.drill = ''; save('st_settings', S); renderMode(); });
+  $('delay').addEventListener('change', function(){ S.delay = this.value; renderCust(); S.drill = ''; save('st_settings', S); renderMode(); });
+  function custStep(k, d){
+    var n = 'd' + k;
+    S[n] = Math.max(0, Math.min(60, S[n] + d));
+    if(S.dA > S.dB){ if(k === 'A') S.dB = S.dA; else S.dA = S.dB; }
+    S.drill = ''; save('st_settings', S); renderCust(); renderMode();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.stp button'), function(b){
+    var t = 0, held = false;
+    function step(){ custStep(b.getAttribute('data-c'), parseFloat(b.getAttribute('data-s'))); }
+    function end(){ clearTimeout(t); }
+    function rep(){ held = true; step(); t = setTimeout(rep, 90); }
+    b.addEventListener('pointerdown', function(){ held = false; clearTimeout(t); t = setTimeout(rep, 450); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function(e){ b.addEventListener(e, end); });
+    b.addEventListener('click', function(){ if(!held) step(); held = false; });
+  });
+  /* Erklärtexte in den Optionen einklappen */
+  Array.prototype.forEach.call(document.querySelectorAll('#set .set > p:not(.keep)'), function(p){
+    var d = document.createElement('details'), m = document.createElement('summary');
+    d.className = 'more'; m.textContent = 'Erklärung';
+    p.parentNode.insertBefore(d, p); d.appendChild(m); d.appendChild(p);
+  });
   var pb = document.querySelectorAll('.par button');
   for(i = 0; i < pb.length; i++){
     pb[i].addEventListener('click', function(){
