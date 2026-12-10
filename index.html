@@ -27,7 +27,7 @@
   @media (display-mode: standalone){
     #app{padding-top:calc(max(env(safe-area-inset-top,0px),54px) + 30px)}
     #rules{padding-top:calc(max(env(safe-area-inset-top,0px),54px) + 30px)!important}
-    #sheet{padding-top:calc(max(env(safe-area-inset-top,0px),54px) + 30px)}
+    #sheet,#csheet{padding-top:calc(max(env(safe-area-inset-top,0px),54px) + 30px)}
   }
   nav{order:2;flex:0 0 auto;display:grid;grid-template-columns:repeat(6,1fr);background:#101a23;border-top:1px solid var(--line);
     padding:4px 2px max(env(safe-area-inset-bottom,0px),6px)}
@@ -86,6 +86,10 @@
   #shotsbtn b{font-size:28px;color:var(--mut);font-weight:400}
   body[data-state=done] #shotsbtn.has{display:flex}
   body[data-state=done] #timer .spacer{flex:1}
+  #csheet{position:fixed;top:0;left:0;right:0;bottom:0;z-index:91;background:var(--bg);display:none;flex-direction:column;padding:max(env(safe-area-inset-top,0px),12px) 0 0}
+  #csheet.on{display:flex}
+  #csheet header{display:flex;align-items:center;justify-content:space-between;padding:8px 16px 10px;border-bottom:1px solid var(--line)}
+  #csheet header h2{margin:0;font-size:22px}
   #sheet{position:fixed;top:0;left:0;right:0;bottom:0;z-index:90;background:var(--bg);display:none;flex-direction:column;
     padding:max(env(safe-area-inset-top,0px),12px) 0 0}
   #sheet.on{display:flex}
@@ -179,6 +183,41 @@
   .h-item .t{font-size:13px;color:var(--mut)}
   .h-item .s{font-size:16px;margin-top:2px}
   .h-item .d{display:none;margin-top:6px}
+  .cmpbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px}
+  .cmpbar span{color:var(--mut);font-size:14px}
+  .cmpbtn{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:11px 16px;font-size:16px;font-weight:600}
+  .h-item{position:relative}
+  body.cmp .h-item{padding-left:54px}
+  body.cmp .h-item::before{content:"";position:absolute;left:16px;top:50%;width:24px;height:24px;margin-top:-12px;border-radius:50%;border:2px solid var(--line);box-sizing:border-box}
+  body.cmp .h-item.pick{box-shadow:inset 0 0 0 2px var(--c,var(--go))}
+  body.cmp .h-item.pick::before{border-color:var(--c,var(--go));background:var(--c,var(--go))}
+  body.cmp .h-item .lt{position:absolute;left:16px;top:50%;width:24px;margin-top:-10px;text-align:center;font-weight:700;font-size:14px;color:#111b24}
+  body.cmp .h-item .d{display:none!important}
+  #cmpact{display:none;position:sticky;bottom:0;gap:10px;padding:10px 0 12px;background:var(--bg);z-index:2}
+  body.cmp #cmpact{display:flex}
+  body.cmp #hclear,body.cmp #hstats{display:none}
+  #cmpact button{flex:1;height:54px;border-radius:14px;border:0;font-size:17px;font-weight:700}
+  #cmpcancel{background:var(--panel);color:var(--fg);flex:0 0 34%!important}
+  #cmpgo{background:var(--go);color:#05211a}
+  #cmpgo:disabled{opacity:.4}
+  #cbody{flex:1;min-height:0;padding:12px 16px max(env(safe-area-inset-bottom,0px),16px)}
+  .cleg{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+  .cleg div{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mut)}
+  .cleg b{flex:0 0 26px;height:26px;border-radius:13px;text-align:center;line-height:26px;color:#111b24;font-size:14px}
+  .cleg span b{all:unset;color:var(--fg);font-weight:600}
+  .ctw{overflow-x:auto;-webkit-overflow-scrolling:touch;background:var(--panel);border-radius:16px;padding:6px 12px;margin-bottom:12px}
+  .ctab{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+  .ctab th,.ctab td{padding:9px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+  .ctab tr:last-child td{border-bottom:0}
+  .ctab th{font-size:14px}
+  .ctab td:first-child,.ctab th:first-child{text-align:left;color:var(--mut);font-size:14px;font-weight:400}
+  .ctab td{font-size:19px;font-family:var(--num,inherit)}
+  .ctab td.best{color:var(--go);font-weight:700}
+  .ctab td small{display:block;font-size:12px;font-weight:400;font-family:-apple-system,system-ui,sans-serif}
+  .ctab td small.up{color:var(--stop)} .ctab td small.dn{color:var(--go)} .ctab td small.eq{color:var(--mut)}
+  .csec{font-size:17px;font-weight:700;margin:16px 2px 8px}
+  .cnote{font-size:13px;color:var(--mut);margin:0 2px 12px;line-height:1.4}
+  #cchart svg{display:block;width:100%;height:auto}
   .h-item.open .d{display:block}
   .danger{background:none;color:var(--stop);border:1px solid var(--stop);border-radius:8px;padding:12px;font-size:15px;width:100%;margin-top:6px}
 
@@ -346,6 +385,10 @@
   </section>
 
   <!-- SCHÜSSE (eigenes Fenster) -->
+  <div id="csheet" role="dialog" aria-label="Vergleich">
+    <header><h2>Vergleich</h2><button id="cclose" style="background:none;border:0;color:var(--clock);font-size:17px;font-weight:600;padding:10px 4px">Fertig</button></header>
+    <div id="cbody" class="scroll"></div>
+  </div>
   <div id="sheet" role="dialog" aria-label="Schüsse">
     <header><h2>Schüsse</h2><button id="sclose">Fertig</button></header>
     <div id="ssum"></div>
@@ -480,6 +523,7 @@
       <div class="body">
         <h4>Was ist neu?</h4>
         <ul>
+          <li><b>Version 12:</b> Vergleich: im Verlauf 2 bis 5 Durchgänge gegenüberstellen.</li>
           <li><b>Version 11:</b> Auto-Stopp nach Soll-Schüssen, Zeitansage nach dem Durchgang.</li>
           <li><b>Version 10:</b> Eigene Startverzögerung (fest oder Zufallsbereich), neue Gestaltung mit Zeitring.</li>
           <li><b>Version 9:</b> Versionsanzeige beim Start, in Optionen und in der Hilfe.</li>
@@ -638,6 +682,7 @@
           <li><b>Split-Balken:</b> Länge im Verhältnis zum langsamsten Split des Durchgangs.</li>
           <li><b>Bestwerte:</b> Schnellster 1. Schuss und bester Ø Split je Drill, berechnet aus dem Verlauf. Ohne gewählten Drill zählt der Durchgang unter „Freies Training“.</li>
           <li><b>Diagramm:</b> 1. Schuss und Ø Split der letzten 30 Durchgänge des gewählten Drills.</li>
+          <li><b>Vergleich:</b> Im Verlauf „Vergleichen“ tippen, 2 bis 5 Durchgänge antippen (A bis E) und „vergleichen“ wählen. Es erscheinen Kennzahlen mit Unterschied zu A, ein Diagramm Schuss für Schuss und alle Splits nebeneinander. Bester Wert jeweils grün.</li>
           <li><b>Auto-Stopp:</b> Ist unter Optionen eine Zahl Soll-Schüsse gewählt, endet der Durchgang mit dem letzten Soll-Schuss. Funktioniert auch in der Serien-Automatik.</li>
           <li><b>Zeit ansagen:</b> Nach dem Durchgang sagt das iPhone z. B. „6 Schüsse. 2 Komma 3 7. Par geschafft.“ Die Ansage nutzt die Sprachausgabe von iOS; zu hören über die Medienlautstärke.</li>
         </ul>
@@ -684,6 +729,7 @@
   <section id="hist" class="tab scroll">
     <div id="hstats"></div>
     <div id="hlist"></div>
+    <div id="cmpact"><button id="cmpcancel">Abbrechen</button><button id="cmpgo" disabled>Vergleichen</button></div>
     <button class="danger" id="hclear">Verlauf löschen</button>
   </section>
 </div>
@@ -702,7 +748,7 @@
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
-  var VERSION = '11', VDATE = '10.12.2026';   // bei jeder Änderung erhöhen, ebenso den Cache-Namen in sw.js
+  var VERSION = '12', VDATE = '10.12.2026';   // bei jeder Änderung erhöhen, ebenso den Cache-Namen in sw.js
   var BEEP_LEN = 0.2;      // s, Startton
   var IGNORE_MS = 300;     // Erkennung nach Startton kurz ausblenden (Eigen-Echo)
   var PAR_LEN = 0.4;       // s, Par-Ton
@@ -1320,18 +1366,107 @@
   function renderHist(){
     renderStats();
     var el = $('hlist');
-    if(!HIST.length){ el.innerHTML = '<div class="empty">Noch keine Einträge.</div>'; return; }
-    var h = '', i, r, m;
+    if(!HIST.length){ el.innerHTML = '<div class="empty">Noch keine Einträge.</div>'; cmpExit(); return; }
+    cmpSel = cmpSel.filter(function(ts){ return HIST.some(function(r){ return r.ts === ts; }); });
+    var h = '', i, r, m, k;
+    if(cmpMode) h += '<div class="cmpbar"><span>Durchgänge antippen (2 bis ' + CMP_MAX + ')</span></div>';
+    else if(HIST.length > 1) h += '<div class="cmpbar"><span>' + HIST.length + ' Einträge</span><button class="cmpbtn" id="cmpstart">Vergleichen</button></div>';
     for(i = 0; i < HIST.length; i++){
-      r = HIST[i]; m = summarize(r.shots);
-      h += '<div class="h-item" data-i="' + i + '">' +
+      r = HIST[i]; m = summarize(r.shots); k = cmpSel.indexOf(r.ts);
+      h += '<div class="h-item' + (k > -1 ? ' pick' : '') + '" data-i="' + i + '"' + (k > -1 ? ' style="--c:' + CMP_COL[k] + '"' : '') + '>' +
+        (k > -1 ? '<span class="lt">' + CMP_L[k] + '</span>' : '') +
         '<div class="t">' + new Date(r.ts).toLocaleString('de-DE') + ' · Start: ' + (r.dl || DELAYS[r.delay] || '') +
         (r.par > 0 ? ' · Par ' + f(r.par, 1) + ' s' : '') + (r.cad > 0 ? ' · Takt ' + f(r.cad, 1) + ' s' : '') + ' · ' + (DETS[r.det] || '') + (r.drill ? ' · ' + r.drill : '') + '</div>' +
-        '<div class="s">' + m.n + ' Schüsse · 1. Schuss ' + f(m.first) + ' · Rohzeit ' + f(m.raw) +
+        '<div class="s">' + m.n + (m.n === 1 ? ' Schuss' : ' Schüsse') + ' · 1. Schuss ' + f(m.first) + ' · Rohzeit ' + f(m.raw) +
         (m.avg !== null ? ' · Ø Split ' + f(m.avg) : '') + '</div>' +
         '<div class="d">' + listHTML(r.shots) + '</div></div>';
     }
     el.innerHTML = h;
+    var g = $('cmpgo');
+    g.disabled = cmpSel.length < 2;
+    g.textContent = cmpSel.length < 2 ? 'Vergleichen' : cmpSel.length + ' vergleichen';
+  }
+
+  /* ---------- Vergleich ---------- */
+  var cmpMode = false, cmpSel = [], CMP_MAX = 5, CMP_L = ['A','B','C','D','E'],
+      CMP_COL = ['#ffbf3c','#4d9be8','#2bb898','#e0564a','#b58cf0'];
+  function cmpEnter(){ cmpMode = true; cmpSel = []; document.body.classList.add('cmp'); renderHist(); }
+  function cmpExit(){ cmpMode = false; cmpSel = []; document.body.classList.remove('cmp'); }
+  function cmpRecs(){
+    return cmpSel.map(function(ts){ for(var i = 0; i < HIST.length; i++) if(HIST[i].ts === ts) return HIST[i]; return null; })
+                 .filter(function(r){ return r; });
+  }
+  function dlt(v, ref){
+    if(v === null || ref === null) return '';
+    var d = v - ref, c = Math.abs(d) < 0.005 ? 'eq' : (d > 0 ? 'up' : 'dn');
+    return '<small class="' + c + '">' + (c === 'eq' ? '±0,00' : (d > 0 ? '+' : '−') + f(Math.abs(d))) + '</small>';
+  }
+  function cmpRender(){
+    var R = cmpRecs(), M = R.map(function(r){ return summarize(r.shots); }), h = '', i, j;
+    h += '<div class="cleg">';
+    R.forEach(function(r, i){
+      h += '<div><b style="background:' + CMP_COL[i] + '">' + CMP_L[i] + '</b><span><b>' + new Date(r.ts).toLocaleString('de-DE', {day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit'}) +
+        '</b> · ' + dname(r) + (r.par > 0 ? ' · Par ' + f(r.par, 1) + ' s' : '') + '</span></div>';
+    });
+    h += '</div><p class="cnote">Grün = bester Wert der Zeile. Kleine Zahl = Unterschied zu A (grün schneller, rot langsamer).</p>';
+    var rows = [['Schüsse','n',0],['1. Schuss','first',1],['Rohzeit','raw',1],['Ø Split','avg',1],['schnellster Split','fast',1],['langsamster Split','slow',1]];
+    h += '<div class="ctw"><table class="ctab"><tr><th></th>';
+    R.forEach(function(r, i){ h += '<th style="color:' + CMP_COL[i] + '">' + CMP_L[i] + '</th>'; });
+    h += '</tr>';
+    rows.forEach(function(row){
+      var vals = M.map(function(m){ return m[row[1]] === undefined ? null : m[row[1]]; }), best = null;
+      if(row[2]) vals.forEach(function(v){ if(v !== null && (best === null || v < best)) best = v; });
+      h += '<tr><td>' + row[0] + '</td>';
+      vals.forEach(function(v, i){
+        h += '<td' + (row[2] && v !== null && v === best && R.length > 1 ? ' class="best"' : '') + '>' + (row[2] ? f(v) : v) +
+             (row[2] && i ? dlt(v, vals[0]) : '') + '</td>';
+      });
+      h += '</tr>';
+    });
+    h += '</table></div>';
+    /* Schuss für Schuss */
+    var mx = 0; R.forEach(function(r){ if(r.shots.length > mx) mx = r.shots.length; });
+    h += '<div class="csec">Schuss für Schuss</div><p class="cnote">Zeit seit Startsignal je Schuss. Flachere Linie = kürzere Splits.</p>';
+    h += '<div class="ctw" id="cchart">' + cmpChart(R, mx) + '</div>';
+    h += '<div class="csec">Splits</div><p class="cnote">Zeile 1 = Zeit bis zum 1. Schuss, danach Abstand zum vorherigen Schuss.</p>';
+    h += '<div class="ctw"><table class="ctab"><tr><th>Nr.</th>';
+    R.forEach(function(r, i){ h += '<th style="color:' + CMP_COL[i] + '">' + CMP_L[i] + '</th>'; });
+    h += '</tr>';
+    for(j = 0; j < mx; j++){
+      var sv = R.map(function(r){ return j < r.shots.length ? (j ? r.shots[j] - r.shots[j-1] : r.shots[0]) : null; }), b = null, cnt = 0;
+      sv.forEach(function(v){ if(v !== null){ cnt++; if(b === null || v < b) b = v; } });
+      h += '<tr><td>' + (j + 1) + '</td>';
+      sv.forEach(function(v, i){ h += '<td' + (v !== null && v === b && cnt > 1 ? ' class="best"' : '') + '>' + (v === null ? '–' : f(v)) + (i && v !== null ? dlt(v, sv[0]) : '') + '</td>'; });
+      h += '</tr>';
+    }
+    h += '</table></div>';
+    $('cbody').innerHTML = h;
+  }
+  function cmpChart(R, n){
+    if(n < 1) return '';
+    var W = 340, H = 200, L = 34, Rt = 10, T = 10, B = 26, mx = 0, s, g;
+    R.forEach(function(r){ var l = r.shots[r.shots.length - 1]; if(l > mx) mx = l; });
+    var st = [0.2, 0.5, 1, 2, 5, 10, 20, 50].filter(function(x){ return mx / x <= 5; })[0] || 100;
+    mx = Math.max(st, Math.ceil(mx / st) * st);
+    function X(k){ return n === 1 ? (L + W - Rt) / 2 : L + (W - L - Rt) * k / (n - 1); }
+    function Y(v){ return T + (H - T - B) * (1 - v / mx); }
+    s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Schusszeiten im Vergleich">';
+    for(g = 0; g * st <= mx + 1e-9; g++){
+      var y = Y(g * st).toFixed(1);
+      s += '<line x1="' + L + '" x2="' + (W - Rt) + '" y1="' + y + '" y2="' + y + '" style="stroke:var(--line);stroke-width:1"/>' +
+           '<text x="' + (L - 5) + '" y="' + (+y + 4) + '" text-anchor="end" style="fill:var(--mut);font-size:11px">' + f(g * st, st < 1 ? 1 : 0) + '</text>';
+    }
+    var lab = n <= 12 ? 1 : Math.ceil(n / 12);
+    for(g = 0; g < n; g += lab) s += '<text x="' + X(g).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" style="fill:var(--mut);font-size:11px">' + (g + 1) + '</text>';
+    R.forEach(function(r, i){
+      var d = '', dots = '';
+      r.shots.forEach(function(t, k){
+        d += (k ? ' L' : 'M') + X(k).toFixed(1) + ' ' + Y(t).toFixed(1);
+        dots += '<circle cx="' + X(k).toFixed(1) + '" cy="' + Y(t).toFixed(1) + '" r="3.5" style="fill:' + CMP_COL[i] + ';stroke:var(--panel);stroke-width:1.5"/>';
+      });
+      s += '<path d="' + d + '" style="fill:none;stroke:' + CMP_COL[i] + ';stroke-width:2.5;stroke-linejoin:round"/>' + dots;
+    });
+    return s + '</svg>';
   }
 
   /* ---------- Drills ---------- */
@@ -1753,10 +1888,24 @@
     }).catch(function(){ $('testinfo').textContent = micError(); });
   });
   $('hlist').addEventListener('click', function(e){
+    if(e.target.id === 'cmpstart'){ cmpEnter(); return; }
     var n = e.target;
     while(n && n !== this && !(n.className && n.className.indexOf('h-item') > -1)) n = n.parentNode;
-    if(n && n !== this) n.classList.toggle('open');
+    if(!n || n === this) return;
+    if(!cmpMode){ n.classList.toggle('open'); return; }
+    var r = HIST[parseInt(n.getAttribute('data-i'), 10)], k;
+    if(!r) return;
+    k = cmpSel.indexOf(r.ts);
+    if(k > -1) cmpSel.splice(k, 1);
+    else if(cmpSel.length < CMP_MAX) cmpSel.push(r.ts);
+    renderHist();
   });
+  $('cmpcancel').addEventListener('click', function(){ cmpExit(); renderHist(); });
+  $('cmpgo').addEventListener('click', function(){
+    if(cmpSel.length < 2) return;
+    cmpRender(); $('csheet').classList.add('on'); $('cbody').scrollTop = 0;
+  });
+  $('cclose').addEventListener('click', function(){ $('csheet').classList.remove('on'); });
   $('hclear').addEventListener('click', function(){
     var b = $('hclear');
     if(!HIST.length) return;
