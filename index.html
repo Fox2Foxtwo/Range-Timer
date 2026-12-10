@@ -463,10 +463,12 @@
       <label class="tog"><span>Par-Bewertung in Farbe<small>Zeit grün = geschafft, rot = verpasst</small></span><input type="checkbox" data-ui="par"></label>
       <label class="tog"><span>Splits als Balken<small>Grün = schnellster, Rot = langsamster Split</small></span><input type="checkbox" data-ui="bars"></label>
       <label class="tog"><span>Bestwerte pro Drill<small>Markiert neue Bestwerte, Übersicht im Verlauf</small></span><input type="checkbox" data-ui="best"></label>
-      <label class="tog" style="border-bottom:0"><span>Entwicklung als Diagramm<small>Im Reiter Verlauf</small></span><input type="checkbox" data-ui="chart"></label>
-      <h3 style="margin-top:12px">Soll-Schüsse für die Par-Bewertung</h3>
+      <label class="tog"><span>Entwicklung als Diagramm<small>Im Reiter Verlauf</small></span><input type="checkbox" data-ui="chart"></label>
+      <label class="tog"><span>Auto-Stopp nach Soll-Schüssen<small>Durchgang endet sofort mit dem letzten Soll-Schuss (Soll unten einstellen)</small></span><input type="checkbox" data-ui="auto"></label>
+      <label class="tog" style="border-bottom:0"><span>Zeit ansagen<small>Nach dem Durchgang: Schüsse, Rohzeit, Par-Ergebnis</small></span><input type="checkbox" data-ui="say"></label>
+      <h3 style="margin-top:12px">Soll-Schüsse</h3>
       <select id="need"><option value="0">beliebig (mind. 1)</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select>
-      <p>Die Par-Zeit gilt als geschafft, wenn vor dem Par-Ton mindestens so viele Schüsse erfasst wurden. Bei Schusserkennung „Aus“ und im Takt-Modus gibt es keine Bewertung.</p>
+      <p>Für Auto-Stopp und Par-Bewertung. Auto-Stopp: Nach dieser Zahl Schüssen endet der Durchgang sofort, die Zeit ist die des letzten Schusses (Beispiel Bill Drill: 6). Bei „beliebig“ gibt es keinen Auto-Stopp. Par-Bewertung: geschafft, wenn vor dem Par-Ton mindestens so viele Schüsse erfasst wurden; bei Schusserkennung „Aus“ und im Takt-Modus gibt es keine Bewertung.</p>
     </div>
     <div class="ver"></div>
   </section>
@@ -478,6 +480,7 @@
       <div class="body">
         <h4>Was ist neu?</h4>
         <ul>
+          <li><b>Version 11:</b> Auto-Stopp nach Soll-Schüssen, Zeitansage nach dem Durchgang.</li>
           <li><b>Version 10:</b> Eigene Startverzögerung (fest oder Zufallsbereich), neue Gestaltung mit Zeitring.</li>
           <li><b>Version 9:</b> Versionsanzeige beim Start, in Optionen und in der Hilfe.</li>
           <li><b>Version 8:</b> Serien-Automatik, genauere Zeitmessung, automatische Kalibrierung.</li>
@@ -635,6 +638,8 @@
           <li><b>Split-Balken:</b> Länge im Verhältnis zum langsamsten Split des Durchgangs.</li>
           <li><b>Bestwerte:</b> Schnellster 1. Schuss und bester Ø Split je Drill, berechnet aus dem Verlauf. Ohne gewählten Drill zählt der Durchgang unter „Freies Training“.</li>
           <li><b>Diagramm:</b> 1. Schuss und Ø Split der letzten 30 Durchgänge des gewählten Drills.</li>
+          <li><b>Auto-Stopp:</b> Ist unter Optionen eine Zahl Soll-Schüsse gewählt, endet der Durchgang mit dem letzten Soll-Schuss. Funktioniert auch in der Serien-Automatik.</li>
+          <li><b>Zeit ansagen:</b> Nach dem Durchgang sagt das iPhone z. B. „6 Schüsse. 2 Komma 3 7. Par geschafft.“ Die Ansage nutzt die Sprachausgabe von iOS; zu hören über die Medienlautstärke.</li>
         </ul>
       </div>
     </details>
@@ -697,7 +702,7 @@
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
-  var VERSION = '10', VDATE = '07.12.2026';   // bei jeder Änderung erhöhen, ebenso den Cache-Namen in sw.js
+  var VERSION = '11', VDATE = '10.12.2026';   // bei jeder Änderung erhöhen, ebenso den Cache-Namen in sw.js
   var BEEP_LEN = 0.2;      // s, Startton
   var IGNORE_MS = 300;     // Erkennung nach Startton kurz ausblenden (Eigen-Echo)
   var PAR_LEN = 0.4;       // s, Par-Ton
@@ -718,6 +723,8 @@
   if(S.cad === undefined){ S.cad = 0; S.cadN = 5; S.drill = ''; }
   if(!S.ui) S.ui = {split:1, del:1, par:1, bars:1, best:1, chart:1};
   if(S.need === undefined) S.need = 0;
+  if(S.ui.auto === undefined) S.ui.auto = 1;
+  if(S.ui.say === undefined) S.ui.say = 1;
   if(S.pitch === undefined){ S.pitch = 'hi'; S.spk = 0; S.vol = 100; save('st_settings', S); }
   if(S.ser === undefined){ S.ser = 0; S.pause = 8; }
   if(!S.lat) S.lat = {};
@@ -1027,7 +1034,7 @@
     var pe = parEval(par, cad, det), pb = pbFlags(curRec, m), t;
     $('sum').innerHTML = sumHTML(m, pb);
     $('clock').className = pe ? (pe.ok ? 'ok' : 'miss') : '';
-    t = reason === 'par' ? (cad > 0 ? 'Takt beendet' : 'Par-Zeit abgelaufen') : reason === 'auto' ? 'Beendet' : reason === 'none' ? 'Kein Schuss erkannt, Serie beendet' : 'Gestoppt';
+    t = reason === 'par' ? (cad > 0 ? 'Takt beendet' : 'Par-Zeit abgelaufen') : reason === 'auto' ? 'Beendet' : reason === 'soll' ? 'Auto-Stopp' : reason === 'none' ? 'Kein Schuss erkannt, Serie beendet' : 'Gestoppt';
     if(pe) t = (pe.ok ? 'Par geschafft' : 'Par verpasst') + ' · ' + pe.n + (pe.n === 1 ? ' Schuss' : ' Schüsse') + (S.need ? ' (Soll ' + pe.need + ')' : '');
     if(pb.first || pb.avg) t += ' · neuer Bestwert';
     if(t.length > 44) t = t.replace(' · neuer Bestwert', '');
@@ -1054,7 +1061,7 @@
   }
   function start(){
     if(busy()) return;
-    closeSheet();
+    closeSheet(); primeSpeech();
     if(cal) calEnd('Abgebrochen.');
     if(micTest){ micTest = false; $('test').textContent = 'Test starten'; }
     if(S.ser && S.detect === 'off' && !(S.cad > 0) && !(S.par > 0)){ setStatus('Serie ohne Schusserkennung braucht eine Par-Zeit.'); return; }
@@ -1152,6 +1159,7 @@
     shots.push(t);
     renderList();
     $('status').textContent = 'Schüsse: ' + shots.length;
+    if(S.ui.auto && S.need > 0 && shots.length === S.need) setTimeout(function(){ if(state === 'run') endRun('soll'); }, 0);
   }
   function endRun(reason){
     if(state !== 'wait' && state !== 'run') return;
@@ -1165,7 +1173,7 @@
     }else{
       var el = (performance.now() - t0) / 1000;
       if(reason === 'par') el = runPar;
-      if(reason === 'auto') el = shots[shots.length - 1];
+      if(reason === 'auto' || reason === 'soll') el = shots[shots.length - 1];
       $('clock').textContent = f(el);
       setState('done');
       curRec = null;
@@ -1178,7 +1186,8 @@
       showResult(reason);
       curRec && (curRec.reason = reason);
       renderHist();
-      if(S.ser && (reason === 'par' || reason === 'auto')){
+      announce(reason);
+      if(S.ser && (reason === 'par' || reason === 'auto' || reason === 'soll')){
         if(serNext()) return;
         serSummary('Serie fertig');
       }else if(S.ser && serI && reason === 'stop') serSummary('Serie beendet');
@@ -1186,6 +1195,40 @@
     if(reason === 'par') stopMicLater(PAR_LEN * 1000 + 200);
     else if(!micTest) stopMic();
     unlock();
+  }
+
+  /* ---------- Sprachansage ---------- */
+  function speakable(v){
+    var t = v.toFixed(2).split('.');
+    return t[0] + ' Komma ' + t[1].charAt(0) + ' ' + t[1].charAt(1);
+  }
+  function say(txt, vol){
+    try{
+      if(!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+      var u = new SpeechSynthesisUtterance(txt), vs = speechSynthesis.getVoices() || [], i;
+      u.lang = 'de-DE'; u.rate = 1.05;
+      for(i = 0; i < vs.length; i++) if(/^de/i.test(vs[i].lang)){ u.voice = vs[i]; break; }
+      u.volume = vol === undefined ? 1 : vol;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }catch(e){}
+  }
+  /* iOS gibt die Sprachausgabe erst nach einer Berührung frei: beim START stumm vorsprechen */
+  function primeSpeech(){ if(S.ui.say) say(' ', 0); }
+  function announce(reason){
+    if(!S.ui.say) return;
+    var n = shots.length, m = summarize(shots), t, pe;
+    if(!n) t = 'Kein Schuss.';
+    else {
+      t = (n === 1 ? 'Ein Schuss. ' : n + ' Schüsse. ') + speakable(m.raw) + '.';
+      pe = parEval(S.cad > 0 ? 0 : S.par, S.cad, S.detect);
+      if(pe) t += pe.ok ? ' Par geschafft.' : ' Par verpasst.';
+    }
+    /* erst sprechen, wenn Par-Ton und Mikrofon fertig sind */
+    clearTimeout(timers.say);
+    timers.say = setTimeout(function(){
+      if(!micOn && state !== 'wait' && state !== 'run') setSession('playback');
+      say(t);
+    }, reason === 'par' ? PAR_LEN * 1000 + 450 : 400);
   }
 
   /* ---------- Zeichnen ---------- */
