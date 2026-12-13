@@ -523,6 +523,9 @@
       <div class="body">
         <h4>Was ist neu?</h4>
         <ul>
+          <li><b>Version 16:</b> Par-Ton wird nicht mehr als Schuss erkannt.</li>
+          <li><b>Version 15:</b> Startton zuverlässiger: Audio wird nach Sperre, App-Wechsel oder Sprachansage neu gestartet; Ansage nicht mehr zwischen Serien-Durchgängen.</li>
+          <li><b>Version 14:</b> Reiter „Störung“ wieder entfernt.</li>
           <li><b>Version 12:</b> Vergleich: im Verlauf 2 bis 5 Durchgänge gegenüberstellen.</li>
           <li><b>Version 11:</b> Auto-Stopp nach Soll-Schüssen, Zeitansage nach dem Durchgang.</li>
           <li><b>Version 10:</b> Eigene Startverzögerung (fest oder Zufallsbereich), neue Gestaltung mit Zeitring.</li>
@@ -576,7 +579,7 @@
         <h4>So funktioniert sie in dieser App</h4>
         <ul>
           <li>Du stellst die Par-Zeit im Reiter Timer ein, in Schritten von 0,1 s (Tasten −1, −0,1, +0,1, +1). Bei „aus“ gibt es keine Par-Zeit.</li>
-          <li>Nach dem Startton läuft die Zeit. Beim zweiten, tieferen Ton endet der Durchgang automatisch. Schüsse nach dem Par-Ton werden nicht gezählt.</li>
+          <li>Nach dem Startton läuft die Zeit. Beim zweiten, tieferen Ton endet der Durchgang automatisch. Schüsse nach dem Par-Ton werden nicht gezählt. Bei Mikrofon-Erkennung wird der Par-Ton selbst ausgeblendet; dafür zählt ein Schuss in den letzten 0,06 s vor dem Par-Ton nicht (0,12 s, solange die App die Verzögerung noch nicht gemessen hat).</li>
           <li>Ohne Par-Zeit beendest du den Durchgang selbst mit STOP.</li>
           <li>Im Cadence-Modus (Optionen) wird die Par-Zeit ignoriert. Dort bestimmen Takt × Anzahl das Ende.</li>
           <li>Die Par-Werte in den Drill-Karten sind Beispiele aus den Quellen oder Startwerte. Stelle sie so ein, dass du sie mit sauberen Treffern gerade noch schaffst.</li>
@@ -748,10 +751,11 @@
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
-  var VERSION = '12', VDATE = '10.12.2026';   // bei jeder Änderung erhöhen, ebenso den Cache-Namen in sw.js
+  var VERSION = '16', VDATE = '10.12.2026';   // bei jeder Änderung erhöhen, ebenso den Cache-Namen in sw.js
   var BEEP_LEN = 0.2;      // s, Startton
   var IGNORE_MS = 300;     // Erkennung nach Startton kurz ausblenden (Eigen-Echo)
   var PAR_LEN = 0.4;       // s, Par-Ton
+  var PAR_GUARD = 0.06;    // s, so lange vor dem Par-Ton zählt das Mikrofon nichts mehr
   var CAD_LEN = 0.06;      // s, Takt-Ton
   var GAP_MS = 100;        // Mindestabstand zwischen zwei erkannten Schüssen
 
@@ -795,8 +799,31 @@
   /* ---------- Audio ---------- */
   function ensureCtx(){
     setSession(S.detect === 'mic' || micTest ? 'play-and-record' : 'playback');
-    if(!ctx){ var AC = window.AudioContext || window.webkitAudioContext; ctx = new AC(); }
+    if(!ctx){
+      var AC = window.AudioContext || window.webkitAudioContext, c = ctx = new AC();
+      c.onstatechange = function(){ if(c === ctx && c.state !== 'running' && c.state !== 'suspended') ctxStale = true; };
+    }
     return ctx;
+  }
+  /* iOS kann den Audio-Kontext nach Sperre, App-Wechsel, Anruf, Siri oder Sprachausgabe
+     "einfrieren": Er meldet sich als bereit, spielt aber nichts. Dann beim nächsten Tippen neu anlegen. */
+  var ctxStale = false, ctxOk = 0;
+  function resetCtx(){
+    stopMic();
+    try{ if(ctx && ctx.close) ctx.close(); }catch(e){}
+    ctx = null; wk = null; wkReady = null; ctxStale = false;
+  }
+  function freshCtx(){
+    if(ctx && (ctxStale || ctx.state !== 'running' || performance.now() - ctxOk > 45000)) resetCtx();
+  }
+  /* prüft, ob die Audio-Uhr wirklich läuft */
+  function ctxAlive(c){
+    var a = c.currentTime;
+    return new Promise(function(ok){ setTimeout(function(){ ok(c.state === 'running' && c.currentTime - a > 0.05); }, 150); });
+  }
+  function hushSpeech(){
+    clearTimeout(timers.say);
+    try{ if(window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); }catch(e){}
   }
   /* iOS 17+: Audio-Session setzen, damit der Ton auch bei Stummschalter spielt */
   function setSession(t){
@@ -1107,7 +1134,7 @@
   }
   function start(){
     if(busy()) return;
-    closeSheet(); primeSpeech();
+    closeSheet(); hushSpeech(); freshCtx();
     if(cal) calEnd('Abgebrochen.');
     if(micTest){ micTest = false; $('test').textContent = 'Test starten'; }
     if(S.ser && S.detect === 'off' && !(S.cad > 0) && !(S.par > 0)){ setStatus('Serie ohne Schusserkennung braucht eine Par-Zeit.'); return; }
@@ -1120,11 +1147,19 @@
     if(starting()) return;
     startAt = performance.now();
     var id = ++startId;
+    hushSpeech();
     var c = ensureCtx();
     var p = (S.detect === 'mic') ? startMic() : Promise.resolve();
-    Promise.resolve(c.resume ? c.resume() : 0).then(function(){ return p; }).then(function(){
+    Promise.resolve(c.resume ? c.resume() : 0).then(function(){ return p; }).then(function(){ return ctxAlive(c); }).then(function(alive){
       if(id !== startId) return;
       startAt = -1e9;
+      if(!alive){
+        ctxStale = true; stopMic(); unlock();
+        if(state === 'pause') clearInterval(timers.pause);
+        setState('idle'); setStatus('Ton-Ausgabe von iOS hing. Bitte START erneut tippen.');
+        return;
+      }
+      ctxOk = performance.now();
       if(!document.hidden) go();
     }).catch(function(){
       if(id !== startId) return;
@@ -1147,7 +1182,13 @@
         ignoreWins.push([k * S.cad, k * S.cad + CAD_LEN + 0.05]);
       }
     }
-    if(runPar > 0) scheduled.push(beepAt(at + runPar, tone('par'), PAR_LEN));
+    if(runPar > 0){
+      scheduled.push(beepAt(at + runPar, tone('par'), PAR_LEN));
+      /* Der eigene Par-Ton darf nie als Schuss zählen. Sein Beginn wird je nach Lautstärke und
+         Laufzeit-Messung einige ms zu früh erkannt, darum kurz vor dem Ton schon ausblenden. */
+      var guard = (wk && S.lat[latKey()] !== undefined) ? PAR_GUARD : PAR_GUARD * 2;
+      ignoreWins.push([runPar - guard, runPar + PAR_LEN + 0.5]);
+    }
     shots = []; lastDet = -9; curRec = null; delPending = -1; $('clock').className = '';
     $('sum').innerHTML = '';
     $('clock').textContent = '–,––';
@@ -1258,10 +1299,14 @@
       speechSynthesis.cancel(); speechSynthesis.speak(u);
     }catch(e){}
   }
-  /* iOS gibt die Sprachausgabe erst nach einer Berührung frei: beim START stumm vorsprechen */
-  function primeSpeech(){ if(S.ui.say) say(' ', 0); }
+  /* iOS gibt die Sprachausgabe erst nach einer Berührung frei: einmal beim ersten Tippen stumm vorsprechen */
+  var spPrimed = false;
+  function primeSpeech(){ if(spPrimed || !S.ui.say) return; spPrimed = true; say(' ', 0); }
+  document.addEventListener('touchend', primeSpeech, true);
+  document.addEventListener('click', primeSpeech, true);
   function announce(reason){
     if(!S.ui.say) return;
+    if(S.ser && serI + 1 < S.ser) return; /* in der Serie nicht zwischen den Durchgängen sprechen */
     var n = shots.length, m = summarize(shots), t, pe;
     if(!n) t = 'Kein Schuss.';
     else {
@@ -1272,7 +1317,8 @@
     /* erst sprechen, wenn Par-Ton und Mikrofon fertig sind */
     clearTimeout(timers.say);
     timers.say = setTimeout(function(){
-      if(!micOn && state !== 'wait' && state !== 'run') setSession('playback');
+      if(state === 'wait' || state === 'run') return;
+      ctxStale = true; /* Sprachausgabe kann den Audio-Kontext stören: beim nächsten START neu anlegen */
       say(t);
     }, reason === 'par' ? PAR_LEN * 1000 + 450 : 400);
   }
@@ -1919,6 +1965,7 @@
   });
   document.addEventListener('visibilitychange', function(){
     if(!document.hidden) return;
+    ctxStale = true;
     if(cal) calEnd('Abgebrochen.');
     if(state === 'pause') serStop();
     else if(state === 'wait' || state === 'run') endRun(state === 'wait' ? 'abort' : 'stop');
