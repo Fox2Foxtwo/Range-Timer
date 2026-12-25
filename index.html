@@ -176,6 +176,9 @@
   .rnote{color:var(--mut);font-size:14px;text-align:center;margin:6px 0 14px;line-height:1.4}
   #rulesok{width:100%;padding:16px;font-size:18px;font-weight:700;background:var(--go);color:#fff;border:0;border-radius:10px}
   .ver{text-align:center;color:var(--mut);font-size:13px;margin:12px 0 4px}
+  #since{display:flex;gap:8px;align-items:center}
+  #since input{flex:1;min-width:0;height:46px;padding:0 12px;font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:12px;color-scheme:dark;-webkit-appearance:none;appearance:none}
+  #since button{flex:0 0 auto;width:auto;padding:0 14px}
   .srcline{color:var(--mut);font-size:13px;margin:10px 0 0}
   .drill p{margin:0 0 8px}
   /* Verlauf */
@@ -523,6 +526,7 @@
       <div class="body">
         <h4>Was ist neu?</h4>
         <ul>
+          <li><b>Version 17:</b> Schneller Start bei schlechtem Empfang, Startdatum für Bestwerte und Diagramm.</li>
           <li><b>Version 16:</b> Par-Ton wird nicht mehr als Schuss erkannt.</li>
           <li><b>Version 15:</b> Startton zuverlässiger: Audio wird nach Sperre, App-Wechsel oder Sprachansage neu gestartet; Ansage nicht mehr zwischen Serien-Durchgängen.</li>
           <li><b>Version 14:</b> Reiter „Störung“ wieder entfernt.</li>
@@ -684,6 +688,7 @@
           <li><b>Par-Bewertung:</b> Grün, wenn vor dem Par-Ton mindestens die eingestellte Zahl Soll-Schüsse erfasst wurde, sonst rot.</li>
           <li><b>Split-Balken:</b> Länge im Verhältnis zum langsamsten Split des Durchgangs.</li>
           <li><b>Bestwerte:</b> Schnellster 1. Schuss und bester Ø Split je Drill, berechnet aus dem Verlauf. Ohne gewählten Drill zählt der Durchgang unter „Freies Training“.</li>
+          <li><b>Auswertung ab:</b> Im Verlauf legst du fest, ab wann Durchgänge für Bestwerte und Diagramm zählen. Ältere bleiben gespeichert.</li>
           <li><b>Diagramm:</b> 1. Schuss und Ø Split der letzten 30 Durchgänge des gewählten Drills.</li>
           <li><b>Vergleich:</b> Im Verlauf „Vergleichen“ tippen, 2 bis 5 Durchgänge antippen (A bis E) und „vergleichen“ wählen. Es erscheinen Kennzahlen mit Unterschied zu A, ein Diagramm Schuss für Schuss und alle Splits nebeneinander. Bester Wert jeweils grün.</li>
           <li><b>Auto-Stopp:</b> Ist unter Optionen eine Zahl Soll-Schüsse gewählt, endet der Durchgang mit dem letzten Soll-Schuss. Funktioniert auch in der Serien-Automatik.</li>
@@ -751,7 +756,7 @@
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
-  var VERSION = '16', VDATE = '10.12.2026';   // bei jeder Änderung erhöhen, ebenso den Cache-Namen in sw.js
+  var VERSION = '17', VDATE = '25.12.2026';   // bei jeder Änderung erhöhen, ebenso den Cache-Namen in sw.js
   var BEEP_LEN = 0.2;      // s, Startton
   var IGNORE_MS = 300;     // Erkennung nach Startton kurz ausblenden (Eigen-Echo)
   var PAR_LEN = 0.4;       // s, Par-Ton
@@ -780,6 +785,13 @@
   if(!S.lat) S.lat = {};
   if(S.dA === undefined){ S.dA = 2; S.dB = 5; }
   var HIST = load('st_hist', []);
+  /* Startpunkt der Auswertung. Einträge ab Version 10 haben das Feld dl; ältere können ungenauer gemessen sein. */
+  if(S.since === undefined){
+    var oldN = 0, firstNew = 0;
+    HIST.forEach(function(r){ if(r.dl === undefined) oldN++; else if(!firstNew || r.ts < firstNew) firstNew = r.ts; });
+    S.since = oldN ? (firstNew || Date.now()) : 0;
+    save('st_settings', S);
+  }
 
   /* ---------- Zustand ---------- */
   var state = 'idle';   // idle | wait | run | done
@@ -1079,11 +1091,12 @@
            box(f(m.avg), 'Ø Split', pb.avg) + box(f(m.fast), 'schnellster') + box(f(m.slow), 'langsamster');
   }
   /* ---------- Bestwerte ---------- */
+  function counts(r){ return r.ts >= S.since; }
   function dname(r){ return r.drill || 'Freies Training'; }
   function bestFor(name, excl){
     var b = {first:null, avg:null, n:0}, i, r, m;
     for(i = 0; i < HIST.length; i++){
-      r = HIST[i]; if(r === excl || dname(r) !== name) continue;
+      r = HIST[i]; if(r === excl || !counts(r) || dname(r) !== name) continue;
       m = summarize(r.shots); if(!m.n) continue; b.n++;
       if(b.first === null || m.first < b.first) b.first = m.first;
       if(m.avg !== null && (b.avg === null || m.avg < b.avg)) b.avg = m.avg;
@@ -1353,11 +1366,17 @@
   /* ---------- Verlauf ---------- */
   var DELAYS = {inst:'Sofort', f3:'3 s', f5:'5 s', f10:'10 s', r14:'Zufall 1–4 s', r26:'Zufall 2–6 s', r010:'Zufall 0–10 s'};
   var DETS = {mic:'Mikrofon', tap:'Tippen', off:'Aus'};
+  function isoDay(t){ var d = new Date(t); function z(n){ return (n < 10 ? '0' : '') + n; } return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
+  function setSince(t){ S.since = t; save('st_settings', S); renderHist(); }
   function renderStats(){
     var el = $('hstats'), h = '', names = [], seen = {}, i, r, b;
-    for(i = 0; i < HIST.length; i++){ r = HIST[i]; if(!seen[dname(r)]){ seen[dname(r)] = 1; names.push(dname(r)); } }
-    if(!names.length || (!S.ui.best && !S.ui.chart)){ el.innerHTML = ''; return; }
-    if(S.ui.best){
+    for(i = 0; i < HIST.length; i++){ r = HIST[i]; if(counts(r) && !seen[dname(r)]){ seen[dname(r)] = 1; names.push(dname(r)); } }
+    if(!HIST.length || (!S.ui.best && !S.ui.chart)){ el.innerHTML = ''; return; }
+    var skip = HIST.filter(function(r){ return !counts(r); }).length;
+    h += '<div class="set"><h3>Auswertung ab</h3><div id="since"><input type="date" id="sdate" aria-label="Auswertung ab Datum" max="' + isoDay(Date.now()) + '" value="' + (S.since ? isoDay(S.since) : '') + '">' +
+         '<button class="big" id="snow">Ab jetzt</button><button class="big" id="sall">Alle</button></div>' +
+         '<p>' + (skip ? skip + ' von ' + HIST.length + ' Durchgängen zählen nicht für Bestwerte und Diagramm. Sie bleiben im Verlauf.' : 'Alle Durchgänge zählen für Bestwerte und Diagramm.') + '</p></div>';
+    if(S.ui.best && names.length){
       h += '<div class="set"><h3>Bestwerte pro Drill</h3><table class="btab"><tr><th>Drill</th><th>1. Schuss</th><th>Ø Split</th><th>Anz.</th></tr>';
       for(i = 0; i < names.length; i++){
         b = bestFor(names[i], null);
@@ -1365,7 +1384,7 @@
       }
       h += '</table></div>';
     }
-    if(S.ui.chart){
+    if(S.ui.chart && names.length){
       if(!chartDrill || !seen[chartDrill]) chartDrill = names[0];
       h += '<div class="set"><h3>Entwicklung</h3><select id="cdrill">';
       for(i = 0; i < names.length; i++) h += '<option' + (names[i] === chartDrill ? ' selected' : '') + '>' + names[i] + '</option>';
@@ -1373,13 +1392,19 @@
            '<div class="leg"><span><i style="background:var(--clock)"></i>1. Schuss</span><span><i style="background:var(--shot)"></i>Ø Split</span></div></div>';
     }
     el.innerHTML = h;
+    $('sdate').addEventListener('change', function(){
+      var p = this.value.split('-');
+      setSince(p.length === 3 ? new Date(+p[0], p[1] - 1, +p[2]).getTime() : 0);
+    });
+    $('snow').addEventListener('click', function(){ setSince(Date.now()); });
+    $('sall').addEventListener('click', function(){ setSince(0); });
     var sel = $('cdrill');
     if(sel) sel.addEventListener('change', function(){ chartDrill = this.value; $('chart').innerHTML = chartSVG(chartDrill); });
   }
   function chartSVG(name){
     var pts = [], i, m, r;
     for(i = HIST.length - 1; i >= 0; i--){
-      r = HIST[i]; if(dname(r) !== name) continue;
+      r = HIST[i]; if(!counts(r) || dname(r) !== name) continue;
       m = summarize(r.shots); if(m.n) pts.push([m.first, m.avg]);
     }
     pts = pts.slice(-30);
@@ -1422,7 +1447,7 @@
       h += '<div class="h-item' + (k > -1 ? ' pick' : '') + '" data-i="' + i + '"' + (k > -1 ? ' style="--c:' + CMP_COL[k] + '"' : '') + '>' +
         (k > -1 ? '<span class="lt">' + CMP_L[k] + '</span>' : '') +
         '<div class="t">' + new Date(r.ts).toLocaleString('de-DE') + ' · Start: ' + (r.dl || DELAYS[r.delay] || '') +
-        (r.par > 0 ? ' · Par ' + f(r.par, 1) + ' s' : '') + (r.cad > 0 ? ' · Takt ' + f(r.cad, 1) + ' s' : '') + ' · ' + (DETS[r.det] || '') + (r.drill ? ' · ' + r.drill : '') + '</div>' +
+        (r.par > 0 ? ' · Par ' + f(r.par, 1) + ' s' : '') + (r.cad > 0 ? ' · Takt ' + f(r.cad, 1) + ' s' : '') + ' · ' + (DETS[r.det] || '') + (r.drill ? ' · ' + r.drill : '') + (counts(r) ? '' : ' · nicht gewertet') + '</div>' +
         '<div class="s">' + m.n + (m.n === 1 ? ' Schuss' : ' Schüsse') + ' · 1. Schuss ' + f(m.first) + ' · Rohzeit ' + f(m.raw) +
         (m.avg !== null ? ' · Ø Split ' + f(m.avg) : '') + '</div>' +
         '<div class="d">' + listHTML(r.shots) + '</div></div>';

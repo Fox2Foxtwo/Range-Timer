@@ -1,7 +1,15 @@
-var C = 'schiesstimer-v16';
+var C = 'schiesstimer-v17';
+var WAIT = 2000;   // ms: danach startet die gespeicherte Version, auch wenn das Netz noch hängt
 self.addEventListener('install', function(e){
   self.skipWaiting();
-  e.waitUntil(caches.open(C).then(function(c){ return c.addAll(['./', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png']); }).catch(function(){}));
+  e.waitUntil(caches.open(C).then(function(c){
+    /* Ohne Startseite schlägt die Installation fehl, dann bleibt die alte Version samt Speicher erhalten */
+    return c.add(new Request('./', {cache:'reload'})).then(function(){
+      return Promise.all(['manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png'].map(function(u){
+        return c.add(u).catch(function(){});
+      }));
+    });
+  }));
 });
 self.addEventListener('activate', function(e){
   e.waitUntil(caches.keys().then(function(ks){
@@ -9,12 +17,22 @@ self.addEventListener('activate', function(e){
   }).then(function(){ return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function(e){
-  if(e.request.method !== 'GET') return;
-  e.respondWith(fetch(e.request).then(function(r){
+  var q = e.request;
+  if(q.method !== 'GET' || new URL(q.url).origin !== self.location.origin) return;
+  var net = fetch(q).then(function(r){
+    /* nur echte Antworten speichern, keine Fehler- oder WLAN-Anmeldeseiten */
+    if(!r.ok || r.redirected) return {r:r, ok:false};
     var cp = r.clone();
-    caches.open(C).then(function(c){ c.put(e.request, cp); });
-    return r;
-  }).catch(function(){
-    return caches.match(e.request, {ignoreSearch:true}).then(function(m){ return m || caches.match('./'); });
+    return caches.open(C).then(function(c){ return c.put(q, cp); }).catch(function(){}).then(function(){ return {r:r, ok:true}; });
+  });
+  e.waitUntil(net.catch(function(){}));
+  e.respondWith(caches.match(q, {ignoreSearch:true}).then(function(m){
+    return m || (q.mode === 'navigate' ? caches.match('./') : undefined);
+  }).then(function(m){
+    if(!m) return net.then(function(x){ return x.r; });
+    return Promise.race([
+      net.then(function(x){ return x.ok ? x.r : m; }, function(){ return m; }),
+      new Promise(function(ok){ setTimeout(function(){ ok(m); }, WAIT); })
+    ]);
   }));
 });
