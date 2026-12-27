@@ -1,4 +1,4 @@
-var C = 'schiesstimer-v17';
+var C = 'schiesstimer-v18';
 var WAIT = 2000;   // ms: danach startet die gespeicherte Version, auch wenn das Netz noch hängt
 self.addEventListener('install', function(e){
   self.skipWaiting();

@@ -179,6 +179,23 @@
   #since{display:flex;gap:8px;align-items:center}
   #since input{flex:1;min-width:0;height:46px;padding:0 12px;font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:12px;color-scheme:dark;-webkit-appearance:none;appearance:none}
   #since button{flex:0 0 auto;width:auto;padding:0 14px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:12px;background:var(--panel);border-radius:14px}
+  .seg button{min-height:44px;border:0;border-radius:11px;background:none;color:var(--mut);font-size:16px;font-weight:600}
+  .seg button.on{background:var(--line);color:var(--fg)}
+  .set .seg{background:var(--bg)}
+  #hittgt{display:block;width:min(74vw,290px);margin:4px auto 0;touch-action:manipulation}
+  #hittgt .w{fill:var(--bg);stroke:var(--panel);stroke-width:2.5;cursor:pointer}
+  #hittgt .w.on{fill:var(--clock)}
+  #hittgt .w:focus{outline:none}
+  #hittgt .w:focus-visible{stroke:var(--fg)}
+  #hittgt .rg{fill:none;stroke:var(--line);stroke-width:1;pointer-events:none}
+  #hittgt .h{fill:var(--mut);pointer-events:none}
+  #hittgt .h.on{fill:#111b24}
+  #hitinfo h3{font-size:20px;margin-bottom:2px}
+  #hitinfo .sub{color:var(--mut);font-size:14px;margin:0 0 10px}
+  #hitinfo h4{margin:14px 0 6px;font-size:15px}
+  #hitinfo ul{margin:0;padding-left:20px;font-size:15px;line-height:1.45}
+  #hitinfo li{margin-bottom:5px}
   .srcline{color:var(--mut);font-size:13px;margin:10px 0 0}
   .drill p{margin:0 0 8px}
   /* Verlauf */
@@ -280,6 +297,7 @@
   .par{gap:5px}
   .par button,.stp button{width:44px;height:44px;border-radius:12px;background:var(--bg);color:var(--fg);border:1px solid var(--line);font-size:15px;font-weight:600;padding:0}
   .par output{min-width:62px;font:700 18px var(--num);color:var(--fg)}
+  #fview[hidden],#dview[hidden]{display:none}
   #cust[hidden],body[data-state=done] #cust{display:none!important}
   #cust{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
   #cust small{grid-column:1/-1;color:var(--mut);font-size:13px;text-align:center}
@@ -401,6 +419,26 @@
 
   <!-- DRILLS -->
   <section id="drills" class="tab scroll">
+    <div class="seg" id="dseg"><button data-v="d" class="on">Drills</button><button data-v="f">Fehlerhilfe</button></div>
+    <div id="fview" hidden>
+      <div class="set">
+        <h3>Wo liegen deine Treffer?</h3>
+        <div class="seg" id="hseg" style="margin:10px 0"><button data-h="r">Rechtsschütze</button><button data-h="l">Linksschütze</button></div>
+        <svg id="hittgt" viewBox="0 0 200 200" role="group" aria-label="Zielscheibe, Trefferlage antippen"></svg>
+        <p style="text-align:center">Bereich antippen. Mitte = Treffer verstreut.</p>
+      </div>
+      <div class="set" id="hitinfo" aria-live="polite"></div>
+      <div id="tlist"></div>
+      <div class="set">
+        <h3>Wie verlässlich ist das?</h3>
+        <p>Die Trefferlage ist ein Hinweis, kein Beweis. Solche Fehlerscheiben stammen aus dem einhändigen Präzisionsschießen und setzen eine richtig eingestellte Visierung voraus. Beim beidhändigen Schießen gilt vor allem „tief zur Gegenseite der Schusshand“ als recht eindeutig. Werte immer mehrere Schüsse aus, nie einen einzelnen. Liegt eine enge Gruppe immer an derselben falschen Stelle, prüfe zuerst die Visierung, zum Beispiel aufgelegt oder mit einem erfahrenen Schützen.</p>
+      </div>
+      <div class="set">
+        <h3>Quellen</h3>
+        <p>4-H Shooting Sports (Fact Sheet 18, „Analyzing Groups for Form Faults in Pistol Shooting“, nach dem NRA-Lehrbuch), Shooting Illustrated/NRA („What Shot Feedback Can Tell You About Marksmanship Errors“, „Updating The Pie Chart Target“), all4shooters.com (Ball and Dummy Drill, Mucken), Lucky Gunner (Kritik an Fehlerscheiben).</p>
+      </div>
+    </div>
+    <div id="dview">
     <div class="set">
       <h3>Sicherheit</h3>
       <p>Dry Fire: Waffe prüfen und entladen, Munition in einen anderen Raum legen (so empfiehlt es ein Mantis-Testbericht). Die allgemeinen Sicherheitsregeln gelten auch im Trockentraining; Mantis verweist dazu auf die NRA- und Jeff-Cooper-Regeln. Par-Zeiten und Entfernungen sind Beispielwerte aus der jeweils genannten Quelle und können je nach Können und Gegebenheiten angepasst werden.</p>
@@ -409,6 +447,7 @@
     <div class="set">
       <h3>Quellen</h3>
       <p>mantisx.com (Dry-Fire-Drills-Seite, App-Drill-Liste, Mastermind-Index, Blog), Outdoor Life (Bill Drill, El Presidente), Shooting Illustrated, rifleconfigurator.com, Safariland/CADRE Dispatch (Ready-Up). Die genauen Regeln der Mantis-App-Drills „20 Second Benchmark“, „Timed Benchmark“ und „Endurance“ sind öffentlich nicht beschrieben und deshalb hier nicht enthalten.</p>
+    </div>
     </div>
   </section>
 
@@ -526,6 +565,7 @@
       <div class="body">
         <h4>Was ist neu?</h4>
         <ul>
+          <li><b>Version 18:</b> Fehlerhilfe im Reiter Drills: Trefferlage antippen, Ursachen und Tipps ansehen.</li>
           <li><b>Version 17:</b> Schneller Start bei schlechtem Empfang, Startdatum für Bestwerte und Diagramm.</li>
           <li><b>Version 16:</b> Par-Ton wird nicht mehr als Schuss erkannt.</li>
           <li><b>Version 15:</b> Startton zuverlässiger: Audio wird nach Sperre, App-Wechsel oder Sprachansage neu gestartet; Ansage nicht mehr zwischen Serien-Durchgängen.</li>
@@ -756,7 +796,7 @@
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
-  var VERSION = '17', VDATE = '25.12.2026';   // bei jeder Änderung erhöhen, ebenso den Cache-Namen in sw.js
+  var VERSION = '18', VDATE = '27.12.2026';   // bei jeder Änderung erhöhen, ebenso den Cache-Namen in sw.js
   var BEEP_LEN = 0.2;      // s, Startton
   var IGNORE_MS = 300;     // Erkennung nach Startton kurz ausblenden (Eigen-Echo)
   var PAR_LEN = 0.4;       // s, Par-Ton
@@ -1664,6 +1704,99 @@
         '2 Min: Abkühlen: je eine langsame, perfekte Wiederholung jeder Übung, danach ein fehlerfreies Szenario vorstellen.',
         'Grundgedanke der Autorin: lieber täglich kurze, gute Wiederholungen als selten lange.']}
   ];
+  /* ---------- Fehlerhilfe ---------- */
+  /* Reihenfolge im Uhrzeigersinn ab oben, für Rechtsschützen; bei Linksschützen gespiegelt */
+  var HITS = [
+    {k:'Hoch', t:'Korn zu hoch oder Waffe nach oben gedrückt',
+     u:['Das Korn steht in der Kimme zu hoch.', 'Der Handballen drückt beim Auslösen nach oben, oft in Erwartung des Rückstoßes.', 'Die Aufwärtsbewegung ins Ziel ist beim Schuss noch nicht gestoppt.'],
+     m:['Oberkante von Korn und Kimme auf eine Höhe bringen.', 'Waffe erst zur Ruhe bringen, dann auslösen.', 'Trocken üben und dabei nur auf das Korn achten.'], x:'Wall Drill'},
+    {k:'Hoch', s:1, t:'Handballen drückt nach',
+     u:['Der Rückstoß wird erwartet und der Ballen der Schusshand schiebt dagegen.'],
+     m:['Griffdruck vor dem Schuss aufbauen und bis nach dem Schuss gleich halten.', 'Ball-and-Dummy-Übung: Beim Klick darf sich die Mündung nicht heben.', 'Nachhalten: nach dem Schuss 1 bis 2 s im Ziel bleiben.'], x:'Wall Drill'},
+    {k:'', s:1, t:'Daumen oder Stützhand schiebt',
+     u:['Der Daumen drückt beim Auslösen gegen die Waffe.', 'Die Stützhand schiebt, oder beide Hände drücken ungleich.', 'Das Korn steht nicht mittig in der Kimme.'],
+     m:['Nur der Abzugsfinger bewegt sich, die anderen neun Finger bleiben ruhig.', 'Druck beider Hände angleichen.', 'Lichtspalt links und rechts vom Korn gleich groß halten.'], x:'Wall Drill'},
+    {k:'Tief', s:1, t:'Griff wird beim Schuss fester',
+     u:['Die Hand greift genau beim Auslösen fester zu.', 'Der Unterarm spannt sich im Schuss an.'],
+     m:['Griff vorher fest aufbauen, dann nicht mehr verändern.', 'Trocken üben und nachhalten.', 'Ball-and-Dummy-Übung oder zeitweise ein rückstoßarmes Kaliber.'], x:'Balance-Drill (Münzen-Drill)'},
+    {k:'Tief', t:'Handgelenk knickt nach unten',
+     u:['Das Handgelenk drückt beim Schuss nach unten, um den Rückstoß abzufangen.', 'Die Schulter gibt im Schuss nach.'],
+     m:['Handgelenke fest lassen und den Rückstoß zulassen.', 'Position halten, bis der Schuss eingeschlagen ist.', 'Ball-and-Dummy-Übung: Nickt die Mündung beim Klick, ist das die Ursache.'], x:'Wall Drill'},
+    {k:'Tief', s:-1, t:'Abzug verrissen (häufigster Klassiker)',
+     u:['Der Abzug wird gerissen statt gleichmäßig gedrückt.', 'Die ganze Hand drückt mit zu, nicht nur der Abzugsfinger.', 'Oft steckt Mucken dahinter: Der Rückstoß wird erwartet.'],
+     m:['Druck gleichmäßig steigern, bis der Schuss bricht. Nicht „jetzt!“ abdrücken.', 'Nur den Abzugsfinger bewegen, der Griffdruck bleibt gleich.', 'Trocken üben: Das Korn darf sich beim Klick nicht bewegen.', 'Ball-and-Dummy-Übung, um Mucken sichtbar zu machen.', 'Erst sauber, dann schneller: Par-Zeit so lange weglassen.'], x:'Wall Drill'},
+    {k:'', s:-1, t:'Abzugsfinger drückt schräg',
+     u:['Der Finger liegt falsch und drückt den Abzug zur Seite statt gerade nach hinten.', 'Das Korn steht nicht mittig in der Kimme.', 'Beide Hände drücken ungleich.'],
+     m:['Trocken verschiedene Fingerpositionen testen: mehr oder weniger Finger am Abzug. Richtig ist die, bei der das Korn stillsteht.', 'Gerade nach hinten drücken.', 'Lichtspalt links und rechts vom Korn gleich groß halten.'], x:'Balance-Drill (Münzen-Drill)'},
+    {k:'Hoch', s:-1, t:'Rückstoß vorweggenommen',
+     u:['Die Waffe wird schon vor dem Schuss in den Rückstoß hochgerissen.', 'Zu wenig Nachhalten: Der Abzugsfinger lässt beim Schuss sofort los.'],
+     m:['Abzug nach dem Schuss kurz hinten halten, dann erst lösen.', 'Visierung 1 bis 2 s weiter beobachten.', 'Trocken oder mit Ball-and-Dummy üben.'], x:'Wall Drill'},
+    {k:'Verstreut', t:'Kein festes Muster',
+     u:['Visierung bei jedem Schuss anders ausgerichtet.', 'Blick auf dem Ziel statt auf dem Korn.', 'Abzug ungleichmäßig, kein Nachhalten.'],
+     m:['Zurück zu den Grundlagen: langsam und näher ans Ziel.', 'Das Korn scharf sehen, das Ziel darf unscharf sein.', 'Nach jedem Schuss nachhalten.', 'Immer nur einen Punkt auf einmal verbessern.'], x:'Wall Drill'}
+  ];
+  var TIPS = [
+    {n:'Mucken erkennen: Ball and Dummy', q:'Schießstand',
+     d:['Nur auf dem Schießstand und nach dessen Regeln.', 'Eine oder mehrere Pufferpatronen unter die scharfen Patronen mischen. Am besten lädt jemand anderes, damit du die Reihenfolge nicht kennst.', 'Normal schießen. Beim Klick siehst du, ob die Mündung zuckt oder abtaucht.', 'Wiederholen, bis die Waffe beim Klick ruhig bleibt.', 'Kommt unerwartet nur ein Klick: Mündung weiter in Richtung Kugelfang halten und kurz warten, es könnte ein Nachbrenner sein.']},
+    {n:'Hand-Test: Drückst du mit?', q:'ohne Waffe',
+     d:['Mit der leeren Hand eine „Fingerpistole“ formen, Zeigefinger ausgestreckt.', 'Schnell die unteren drei Finger und den Daumen anspannen.', 'Bewegt sich der Zeigefinger mit? Genau das passiert beim Verreißen.', 'Üben, den Zeigefinger unabhängig vom Rest der Hand zu bewegen.']},
+    {n:'Nachhalten (Follow-through)', q:'Grundlage',
+     d:['Nach dem Schuss 1 bis 2 s in der Zielposition bleiben.', 'Kopf und Schultern nicht sofort bewegen, nicht gleich auf die Scheibe schauen.', 'Merke dir, wo das Korn beim Brechen des Schusses stand. Das verrät oft mehr als das Loch in der Scheibe.']},
+    {n:'Splits und Fehler', q:'mit der App',
+     d:['Schieße dieselbe Übung einmal langsam und einmal auf Zeit und vergleiche beide Trefferbilder.', 'Sitzen die Treffer nur langsam, ist das Tempo noch zu hoch. Par-Zeit verlängern.', 'Tauchen die Fehler auch langsam auf, zuerst Visierung und Abzug trocken üben.']}
+  ];
+  var hitSel = 5;
+  function hitName(h){
+    var side = h.s ? ((h.s > 0) === (S.hand !== 'l') ? 'rechts' : 'links') : '';
+    return h.k ? h.k + (side ? ' ' + side : '') : side.charAt(0).toUpperCase() + side.slice(1);
+  }
+  function renderHits(){
+    var h = '', i, a, b, m = S.hand === 'l' ? -1 : 1, G = [[-7,-3],[5,-6],[1,5],[8,4]];
+    function P(rad, ang){ return (100 + m * rad * Math.sin(ang)).toFixed(1) + ' ' + (100 - rad * Math.cos(ang)).toFixed(1); }
+    function w(i, shape){ return shape.replace('>', ' class="w' + (hitSel === i ? ' on' : '') + '" data-i="' + i + '" role="button" tabindex="0" aria-pressed="' + (hitSel === i) + '" aria-label="' + hitName(HITS[i]) + '">'); }
+    for(i = 0; i < 8; i++){
+      a = (i - 0.5) * Math.PI / 4; b = (i + 0.5) * Math.PI / 4;
+      h += w(i, '<path d="M' + P(32, a) + ' L' + P(97, a) + ' A97 97 0 0 ' + (m > 0 ? 1 : 0) + ' ' + P(97, b) + ' L' + P(32, b) + ' A32 32 0 0 ' + (m > 0 ? 0 : 1) + ' ' + P(32, a) + 'Z"></path>');
+    }
+    h += w(8, '<circle cx="100" cy="100" r="30"></circle>') + '<circle class="rg" cx="100" cy="100" r="54"/><circle class="rg" cx="100" cy="100" r="76"/>';
+    for(i = 0; i < 8; i++){
+      a = i * Math.PI / 4;
+      G.forEach(function(g){ h += '<circle class="h' + (hitSel === i ? ' on' : '') + '" cx="' + (100 + m * 66 * Math.sin(a) + g[0]).toFixed(1) + '" cy="' + (100 - 66 * Math.cos(a) + g[1]).toFixed(1) + '" r="2.6"/>'; });
+    }
+    [[-17,-9],[14,-15],[2,3],[19,8],[-10,16]].forEach(function(g){ h += '<circle class="h' + (hitSel === 8 ? ' on' : '') + '" cx="' + (100 + g[0]) + '" cy="' + (100 + g[1]) + '" r="2.6"/>'; });
+    $('hittgt').innerHTML = h;
+    var x = HITS[hitSel];
+    function ul(l){ return '<ul><li>' + l.join('</li><li>') + '</li></ul>'; }
+    $('hitinfo').innerHTML = '<h3>' + hitName(x) + '</h3><p class="sub">' + x.t + '</p><h4>Mögliche Ursachen</h4>' + ul(x.u) + '<h4>Das hilft</h4>' + ul(x.m) +
+      '<button class="apply" id="hitgo">Trockenübung: ' + x.x.replace(/ \(.*/, '') + '</button>';
+    Array.prototype.forEach.call($('hseg').children, function(b){ b.className = (b.getAttribute('data-h') === 'l') === (S.hand === 'l') ? 'on' : ''; });
+  }
+  function hitPick(e){
+    var i = e.target.getAttribute && e.target.getAttribute('data-i');
+    if(i === null || i === undefined) return;
+    hitSel = +i; renderHits();
+    if(e.type === 'keydown'){ e.preventDefault(); $('hittgt').querySelector('.w.on').focus(); }
+  }
+  $('hittgt').addEventListener('click', hitPick);
+  $('hittgt').addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' ') hitPick(e); });
+  $('hseg').addEventListener('click', function(e){
+    var h = e.target.getAttribute('data-h'); if(!h) return;
+    S.hand = h; save('st_settings', S); renderHits();
+  });
+  $('dseg').addEventListener('click', function(e){
+    var v = e.target.getAttribute('data-v'); if(!v) return;
+    Array.prototype.forEach.call(this.children, function(b){ b.className = b === e.target ? 'on' : ''; });
+    $('fview').hidden = v !== 'f'; $('dview').hidden = v === 'f'; $('drills').scrollTop = 0;
+  });
+  $('hitinfo').addEventListener('click', function(e){
+    if(e.target.id !== 'hitgo') return;
+    var n = HITS[hitSel].x, i;
+    for(i = 0; i < DRYFIRE.length; i++) if(DRYFIRE[i].n === n) break;
+    showTab('dryfire');
+    var c = $('flist').children[i];
+    if(c){ c.open = true; c.scrollIntoView({block:'start'}); }
+  });
+
   function renderCards(list, key, target){
     var h = '', i, j, d;
     for(i = 0; i < list.length; i++){
@@ -1679,6 +1812,8 @@
   function renderDrills(){
     renderCards(DRILLS, 'dr', 'dlist');
     renderCards(DRYFIRE, 'df', 'flist');
+    renderCards(TIPS, 'tp', 'tlist');
+    renderHits();
     var r = '', i;
     for(i = 0; i < RULES.length; i++){
       r += '<li><span class="n">' + (i + 1) + '</span><div><b>' + RULES[i][0] + '</b><i>' + RULES[i][1] + '</i></div></li>';
