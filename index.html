@@ -331,7 +331,31 @@
   #reset{flex:0 0 30%!important;background:var(--panel)!important;color:var(--fg)!important;font-size:18px!important;font-weight:600!important}
   #sclose{font-size:17px;font-weight:600}
   .xdel{border-radius:12px}
+  /* Serien-Ergebnisse */
+  #serbtn{display:none;align-items:center;justify-content:space-between;width:100%;margin:0 0 10px;padding:16px 14px;text-align:left;
+    background:var(--panel);color:var(--fg);border:0;box-shadow:inset 0 0 0 2px var(--clock);border-radius:16px;font-size:17px;font-weight:600}
+  #serbtn.has{display:flex}
+  #serbtn small{display:block;font-size:13px;font-weight:400;color:var(--mut);margin-top:3px}
+  #serbtn b{font-size:28px;color:var(--mut);font-weight:400}
+  .sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .sgrid div{background:var(--panel);border-radius:12px;padding:9px 4px;text-align:center}
+  .sgrid b{display:block;font:700 21px var(--num)}
+  .sgrid span{font-size:13px;color:var(--mut)}
+  .srun{background:var(--panel);border-radius:14px;margin-bottom:8px;overflow:hidden}
+  .srow{display:grid;grid-template-columns:44px repeat(3,1fr) 52px 16px;align-items:center;gap:4px;padding:13px 12px;min-height:50px;
+    font:600 18px var(--num);font-variant-numeric:tabular-nums;text-align:right;list-style:none}
+  .srow::-webkit-details-marker{display:none}
+  .srow span:first-child{text-align:left;color:var(--mut)}
+  .srow .best,.srow .ok{color:var(--go)} .srow .miss{color:var(--stop)}
+  .srow i{width:8px;height:8px;margin:-4px 2px 0 auto;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg)}
+  details[open]>.srow i{margin-top:4px;transform:rotate(225deg)}
+  .srow.h{font:400 13px -apple-system,system-ui,sans-serif;color:var(--mut);padding:0 12px 6px;min-height:0}
+  .srow .none{grid-column:2/7;text-align:left;font-size:15px;font-weight:400;color:var(--mut)}
+  .srun .in{padding:0 12px 10px;border-top:1px solid var(--line)}
+  .serlink{margin-top:10px}
   @media (max-height:720px){
+    #serbtn{padding:8px 14px;margin-bottom:4px}
+    #serbtn small{display:none}
     #dial{--d:min(60vw,30vh)}
     #quick > *{padding:5px 0}
     #btns button{height:60px}
@@ -397,6 +421,7 @@
     <div id="list" class="scroll"></div>
     <div id="hint"></div>
     <div class="spacer"></div>
+    <button id="serbtn"><span><span id="sern"></span><small>Übersicht mit allen Durchgängen und Schüssen</small></span><b>›</b></button>
     <button id="shotsbtn"><span><span id="shotsn"></span><small id="shotssub"></small></span><b>›</b></button>
     <div id="btns">
       <button id="shot">SCHUSS</button>
@@ -406,8 +431,8 @@
   </section>
 
   <!-- SCHÜSSE (eigenes Fenster) -->
-  <div id="csheet" role="dialog" aria-label="Vergleich">
-    <header><h2>Vergleich</h2><button id="cclose" style="background:none;border:0;color:var(--clock);font-size:17px;font-weight:600;padding:10px 4px">Fertig</button></header>
+  <div id="csheet" role="dialog" aria-labelledby="ctitle">
+    <header><h2 id="ctitle">Vergleich</h2><button id="cclose" style="background:none;border:0;color:var(--clock);font-size:17px;font-weight:600;padding:10px 4px">Fertig</button></header>
     <div id="cbody" class="scroll"></div>
   </div>
   <div id="sheet" role="dialog" aria-label="Schüsse">
@@ -565,6 +590,7 @@
       <div class="body">
         <h4>Was ist neu?</h4>
         <ul>
+          <li><b>Version 19:</b> Nach einer Serie alle Ergebnisse ansehen, auch später im Verlauf.</li>
           <li><b>Version 18:</b> Fehlerhilfe im Reiter Drills: Trefferlage antippen, Ursachen und Tipps ansehen.</li>
           <li><b>Version 17:</b> Schneller Start bei schlechtem Empfang, Startdatum für Bestwerte und Diagramm.</li>
           <li><b>Version 16:</b> Par-Ton wird nicht mehr als Schuss erkannt.</li>
@@ -674,6 +700,8 @@
         <ul>
           <li>Unter Optionen Anzahl der Durchgänge und Pause wählen, dann einmal START tippen.</li>
           <li>In der Pause siehst du das Ergebnis und den Countdown. Zeit zum Holstern oder Repetieren einplanen.</li>
+          <li>Nach der Serie „Alle Ergebnisse ansehen“ antippen: Kennzahlen der Serie und jeder Durchgang. Einen Durchgang antippen, um seine Schüsse zu sehen.</li>
+          <li>Später im Verlauf: Durchgang der Serie antippen, dann „Ganze Serie ansehen“. Das gilt für Serien ab Version 19.</li>
           <li>STOP, ABBRECHEN oder SERIE BEENDEN stoppt die ganze Serie.</li>
           <li>Wird ohne Par-Zeit 30 s lang kein Schuss erkannt, endet die Serie.</li>
         </ul>
@@ -796,7 +824,7 @@
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
-  var VERSION = '18', VDATE = '27.12.2026';   // bei jeder Änderung erhöhen, ebenso den Cache-Namen in sw.js
+  var VERSION = '19', VDATE = '31.12.2026';   // bei jeder Änderung erhöhen, ebenso den Cache-Namen in sw.js
   var BEEP_LEN = 0.2;      // s, Startton
   var IGNORE_MS = 300;     // Erkennung nach Startton kurz ausblenden (Eigen-Echo)
   var PAR_LEN = 0.4;       // s, Par-Ton
@@ -839,7 +867,7 @@
   var curRec = null, delPending = -1, delTimer = 0, chartDrill = null, cdown = false, micTest = false, testCount = 0, testMax = 0, peakHold = 0, lvlShown = 0, lastDet = 0, raf = 0;
   var ctx = null, stream = null, srcNode = null, proc = null, micOn = false, wl = null;
 
-  var waitLen = 1, base = 0, curLat = 0, wk = null, wkReady = null, cal = null, serI = 0, serOk = 0, serPe = 0, serFirst = [], pauseEnd = 0;
+  var waitLen = 1, base = 0, curLat = 0, wk = null, wkReady = null, cal = null, serI = 0, serOk = 0, serPe = 0, serFirst = [], pauseEnd = 0, serId = 0;
   function busy(){ return state === 'wait' || state === 'run' || state === 'pause'; }
 
   function f(t, d){
@@ -1043,7 +1071,7 @@
     $('cinfo').textContent = S.dA === S.dB ? (S.dA ? 'Fest: ' + dsec(S.dA) + ' s mit Countdown' : 'Startton sofort') : custText();
   }
   function setState(s){
-    state = s; ring(0);
+    state = s; ring(0); renderSerBtn();
     document.body.setAttribute('data-state', s);
     var b = $('go');
     if(s === 'wait'){ b.textContent = 'ABBRECHEN'; b.className = 'stop'; }
@@ -1098,11 +1126,11 @@
       if(state === 'run') el.scrollTop = el.scrollHeight;
     }
     el.classList.toggle('none', !shots.length);
-    renderLast();
+    renderLast(); renderSerBtn();
     var b = $('shotsbtn'), n = shots.length;
     b.className = n ? 'has' : '';
     $('shotsn').textContent = n + (n === 1 ? ' Schuss' : ' Schüsse') + ' ansehen';
-    $('shotssub').textContent = (S.ui.del && curRec) ? 'Antippen zum Ansehen und Bearbeiten' : 'Antippen zum Ansehen';
+    $('shotssub').textContent = serId ? 'Nur letzter Durchgang' : (S.ui.del && curRec) ? 'Antippen zum Ansehen und Bearbeiten' : 'Antippen zum Ansehen';
     renderSheet();
   }
   function canEdit(){ return !!(S.ui.del && curRec && state === 'done'); }
@@ -1191,7 +1219,7 @@
     if(cal) calEnd('Abgebrochen.');
     if(micTest){ micTest = false; $('test').textContent = 'Test starten'; }
     if(S.ser && S.detect === 'off' && !(S.cad > 0) && !(S.par > 0)){ setStatus('Serie ohne Schusserkennung braucht eine Par-Zeit.'); return; }
-    serI = 0; serOk = 0; serPe = 0; serFirst = [];
+    serI = 0; serOk = 0; serPe = 0; serFirst = []; serId = S.ser ? Date.now() : 0;
     begin();
   }
   var startAt = -1e9, startId = 0;
@@ -1273,6 +1301,9 @@
   }
   function serSummary(t){
     var i, sum = 0;
+    /* Gesamtzahl merken, damit auch Durchgänge ohne Schuss am Ende sichtbar bleiben */
+    HIST.forEach(function(r){ if(serId && r.sid === serId) r.sn = Math.max(serI, r.si); });
+    save('st_hist', HIST); renderSerBtn(); renderHist();
     for(i = 0; i < serFirst.length; i++) sum += serFirst[i];
     setStatus(t + ' · ' + serI + (serI === 1 ? ' Durchgang' : ' Durchgänge') + (serPe ? ' · Par ' + serOk + '/' + serPe : '') +
       (serFirst.length ? ' · Ø 1. Schuss ' + f(sum / serFirst.length) : ''));
@@ -1292,6 +1323,48 @@
     }
     clearInterval(timers.pause); timers.pause = setInterval(upd, 200); upd();
     return true;
+  }
+  /* ---------- Serien-Ergebnisse ---------- */
+  function serData(id){
+    var a = [], n = 0;
+    if(id) HIST.forEach(function(r){ if(r.sid === id){ a[r.si - 1] = r; n = Math.max(n, r.si, r.sn || 0); } });
+    a.length = n;
+    return a;
+  }
+  function renderSerBtn(){
+    var n = (state === 'done' || state === 'idle') ? serData(serId).length : 0;
+    $('serbtn').className = n > 1 ? 'has' : '';
+    $('sern').textContent = 'Alle ' + n + ' Ergebnisse ansehen';
+  }
+  function openSeries(id){
+    var A = serData(id), n = A.length, F = [], W = [], P = [], nd = 0, ok = 0, tot = 0, ts = 0, drill = '', par = 0, h, i, r, m;
+    if(!n) return;
+    function mean(a){ return a.length ? a.reduce(function(x, y){ return x + y; }, 0) / a.length : null; }
+    function low(a){ return a.length ? Math.min.apply(null, a) : null; }
+    function box(v, l){ return '<div><b>' + v + '</b><span>' + l + '</span></div>'; }
+    for(i = 0; i < n; i++){
+      r = A[i]; if(!r) continue;
+      m = summarize(r.shots); tot += m.n; F.push(m.first); W.push(m.raw); if(m.avg !== null) P.push(m.avg);
+      if(r.nd){ nd = r.nd; if(m.n >= r.nd) ok++; }
+      if(!ts) ts = r.ts; drill = dname(r); par = r.par;
+    }
+    var bf = low(F), bp = low(P);
+    h = '<p class="cnote">' + new Date(ts).toLocaleString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'}) + ' · ' + drill + (par > 0 ? ' · Par ' + f(par, 1) + ' s' : '') + '</p>' +
+      '<div class="sgrid">' + box(n, 'Durchgänge') + box(tot, 'Schüsse') + (nd ? box(ok + '/' + n, 'Par geschafft') : box(f(mean(W)), 'Ø Rohzeit')) +
+      box(f(mean(F)), 'Ø 1. Schuss') + box(f(bf), 'bester 1. Schuss') + box(f(mean(P)), 'Ø Split') + '</div>' +
+      '<p class="cnote">Durchgang antippen für alle Schüsse. Zeiten in Sekunden, Grün = Bestwert der Serie.' + (nd ? ' ✓ = Par geschafft, ✗ = verpasst.' : '') + '</p>' +
+      '<div class="srow h"><span>Nr.</span><span>1. Schuss</span><span>Rohzeit</span><span>Ø Split</span><span>Schüsse</span></div>';
+    for(i = 0; i < n; i++){
+      r = A[i];
+      if(!r){ h += '<div class="srun"><div class="srow"><span>' + (i + 1) + (nd ? ' <em class="miss" style="font-style:normal">✗</em>' : '') + '</span><span class="none">Kein Schuss erfasst</span></div></div>'; continue; }
+      m = summarize(r.shots);
+      h += '<details class="srun"><summary class="srow"><span>' + (i + 1) + (r.nd ? (m.n >= r.nd ? ' <em class="ok" style="font-style:normal">✓</em>' : ' <em class="miss" style="font-style:normal">✗</em>') : '') + '</span>' +
+        '<span' + (F.length > 1 && m.first === bf ? ' class="best"' : '') + '>' + f(m.first) + '</span><span>' + f(m.raw) + '</span>' +
+        '<span' + (P.length > 1 && m.avg === bp ? ' class="best"' : '') + '>' + f(m.avg) + '</span><span>' + m.n + '</span><i></i></summary>' +
+        '<div class="in">' + listHTML(r.shots) + '</div></details>';
+    }
+    $('ctitle').textContent = 'Serie'; $('cbody').innerHTML = h;
+    $('csheet').classList.add('on'); $('cbody').scrollTop = 0;
   }
   function addShot(t){
     if(t < 0) return;
@@ -1319,6 +1392,10 @@
       curRec = null;
       if(shots.length){
         curRec = {ts:Date.now(), delay:S.delay, dl:S.delay === 'cust' ? custText() : '', par:(S.cad > 0 ? 0 : S.par), cad:S.cad, drill:S.drill, det:S.detect, shots:shots.slice()};
+        if(serId){
+          var spe = parEval(curRec.par, curRec.cad, curRec.det);
+          curRec.sid = serId; curRec.si = serI + 1; curRec.nd = spe ? spe.need : 0;
+        }
         HIST.unshift(curRec);
         if(HIST.length > 200) HIST.length = 200;
         save('st_hist', HIST);
@@ -1487,10 +1564,10 @@
       h += '<div class="h-item' + (k > -1 ? ' pick' : '') + '" data-i="' + i + '"' + (k > -1 ? ' style="--c:' + CMP_COL[k] + '"' : '') + '>' +
         (k > -1 ? '<span class="lt">' + CMP_L[k] + '</span>' : '') +
         '<div class="t">' + new Date(r.ts).toLocaleString('de-DE') + ' · Start: ' + (r.dl || DELAYS[r.delay] || '') +
-        (r.par > 0 ? ' · Par ' + f(r.par, 1) + ' s' : '') + (r.cad > 0 ? ' · Takt ' + f(r.cad, 1) + ' s' : '') + ' · ' + (DETS[r.det] || '') + (r.drill ? ' · ' + r.drill : '') + (counts(r) ? '' : ' · nicht gewertet') + '</div>' +
+        (r.par > 0 ? ' · Par ' + f(r.par, 1) + ' s' : '') + (r.cad > 0 ? ' · Takt ' + f(r.cad, 1) + ' s' : '') + ' · ' + (DETS[r.det] || '') + (r.drill ? ' · ' + r.drill : '') + (r.sid ? ' · Serie ' + r.si + '/' + Math.max(r.sn || 0, r.si) : '') + (counts(r) ? '' : ' · nicht gewertet') + '</div>' +
         '<div class="s">' + m.n + (m.n === 1 ? ' Schuss' : ' Schüsse') + ' · 1. Schuss ' + f(m.first) + ' · Rohzeit ' + f(m.raw) +
         (m.avg !== null ? ' · Ø Split ' + f(m.avg) : '') + '</div>' +
-        '<div class="d">' + listHTML(r.shots) + '</div></div>';
+        '<div class="d">' + listHTML(r.shots) + (r.sid && serData(r.sid).length > 1 ? '<button class="big serlink" data-sid="' + r.sid + '">Ganze Serie ansehen</button>' : '') + '</div></div>';
     }
     el.innerHTML = h;
     var g = $('cmpgo');
@@ -1869,13 +1946,14 @@
   function resetAll(){
     if(busy()) return;
     closeSheet();
-    shots = []; curRec = null; delPending = -1; clearTimeout(timers.start); clearTimeout(timers.par);
+    serId = 0; shots = []; curRec = null; delPending = -1; clearTimeout(timers.start); clearTimeout(timers.par);
     $('sum').innerHTML = ''; $('clock').textContent = f(0); $('clock').className = '';
     setState('idle'); setStatus('Bereit'); renderList();
   }
   $('reset').addEventListener('click', resetAll);
 
   $('shotsbtn').addEventListener('click', openSheet);
+  $('serbtn').addEventListener('click', function(){ openSeries(serId); });
   $('sum').addEventListener('click', function(){ if(state === 'done') openSheet(); });
   $('sclose').addEventListener('click', closeSheet);
   $('slist').addEventListener('click', function(e){
@@ -2095,6 +2173,8 @@
   });
   $('hlist').addEventListener('click', function(e){
     if(e.target.id === 'cmpstart'){ cmpEnter(); return; }
+    var sid = +e.target.getAttribute('data-sid');
+    if(sid){ openSeries(sid); return; }
     var n = e.target;
     while(n && n !== this && !(n.className && n.className.indexOf('h-item') > -1)) n = n.parentNode;
     if(!n || n === this) return;
@@ -2109,7 +2189,7 @@
   $('cmpcancel').addEventListener('click', function(){ cmpExit(); renderHist(); });
   $('cmpgo').addEventListener('click', function(){
     if(cmpSel.length < 2) return;
-    cmpRender(); $('csheet').classList.add('on'); $('cbody').scrollTop = 0;
+    cmpRender(); $('ctitle').textContent = 'Vergleich'; $('csheet').classList.add('on'); $('cbody').scrollTop = 0;
   });
   $('cclose').addEventListener('click', function(){ $('csheet').classList.remove('on'); });
   $('hclear').addEventListener('click', function(){
@@ -2121,7 +2201,7 @@
       return;
     }
     b.removeAttribute('data-ask'); b.textContent = 'Verlauf löschen';
-    HIST = []; save('st_hist', HIST); renderHist();
+    HIST = []; save('st_hist', HIST); renderHist(); renderSerBtn();
   });
   document.addEventListener('visibilitychange', function(){
     if(!document.hidden) return;
